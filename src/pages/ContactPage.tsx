@@ -5,6 +5,7 @@ import { CheckCircleIcon } from '../components/Icons';
 import { Reveal } from '../components/MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
+import { siteApi } from '../services/siteApi';
 
 interface ContactPageProps {
   initialService?: string;
@@ -71,23 +72,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
     setSubmitError(null);
 
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      const rawBody = await response.text();
-      let data: { error?: string; referenceId?: string } = {};
-      try {
-        data = rawBody ? JSON.parse(rawBody) : {};
-      } catch {
-        throw new Error(`Unable to process server response (HTTP ${response.status}). Please try again.`);
-      }
-
-      if (!response.ok) {
-        throw new Error(data?.error || 'Unable to submit your inquiry right now.');
-      }
+      const data = await siteApi.submitContact(formData);
 
       setReferenceId(data.referenceId || null);
       setIsSuccess(true);

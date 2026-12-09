@@ -1,0 +1,6 @@
+api
+server
+server.ts
+.env
+.env.*
+!.env.example
