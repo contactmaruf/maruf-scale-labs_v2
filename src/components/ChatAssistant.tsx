@@ -85,7 +85,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
     checkOverDarkSection();
     window.addEventListener('scroll', scheduleCheck, { passive: true });
     window.addEventListener('resize', scheduleCheck, { passive: true });
-    window.addEventListener('hashchange', scheduleCheck);
+    window.addEventListener('popstate', scheduleCheck);
 
     const observer = new MutationObserver(scheduleCheck);
     const mainEl = document.querySelector('main');
@@ -97,7 +97,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
       if (frameId) cancelAnimationFrame(frameId);
       window.removeEventListener('scroll', scheduleCheck);
       window.removeEventListener('resize', scheduleCheck);
-      window.removeEventListener('hashchange', scheduleCheck);
+      window.removeEventListener('popstate', scheduleCheck);
       observer.disconnect();
     };
   }, []);

@@ -209,7 +209,7 @@ export const AdminBlogsTab: React.FC<AdminBlogsTabProps> = ({
                 {editingId === 'new' ? 'Write New Article' : 'Edit Blog Article'}
               </h2>
               <p className="text-[11px] font-mono text-[#626262]">
-                #/blog/{toSlug(form.slug || form.title) || 'article-slug'}
+                /blog/{toSlug(form.slug || form.title) || 'article-slug'}
               </p>
             </div>
           </div>

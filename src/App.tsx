@@ -54,10 +54,24 @@ const parseSegments = (normalized: string): ParsedRoute => {
   return { page: 'custom', blogSlug: null, customSlug: head };
 };
 
+const buildPath = (page: PageRoute, optionOrSlug?: string): string => {
+  if (page === 'home') return '/';
+  if (page === 'blog') {
+    const slug = normalizeSegment(optionOrSlug || '');
+    return slug ? `/blog/${slug}` : '/blog';
+  }
+  if (page === 'custom') {
+    const slug = normalizeSegment(optionOrSlug || '');
+    return slug ? `/${slug}` : '/';
+  }
+  return `/${page}`;
+};
+
 const resolveRouteFromLocation = (): ParsedRoute => {
   const rawHash = window.location.hash;
 
-  if (rawHash) {
+  // Support legacy #/... bookmarks while resolving to clean route state
+  if (rawHash && rawHash.startsWith('#/')) {
     const hashRoute = normalizeSegment(rawHash.replace(/^#/, ''));
     return parseSegments(hashRoute);
   }
@@ -79,9 +93,27 @@ export const App: React.FC = () => {
     undefined
   );
 
+  // Strip any legacy #/... hash from the URL bar on initial load
+  useEffect(() => {
+    if (window.location.hash && window.location.hash.startsWith('#/')) {
+      const resolved = resolveRouteFromLocation();
+      const cleanPath = buildPath(
+        resolved.page,
+        resolved.blogSlug || resolved.customSlug || undefined
+      );
+      window.history.replaceState(null, '', cleanPath);
+    }
+  }, []);
+
+  const pushCleanPath = (targetPath: string) => {
+    if (window.location.pathname !== targetPath || window.location.hash !== '') {
+      window.history.pushState(null, '', targetPath);
+    }
+  };
+
   const navigateTo = (page: PageRoute, optionOrSlug?: string) => {
     if (page === 'custom') {
-      const slug = (optionOrSlug || '').trim().toLowerCase();
+      const slug = normalizeSegment(optionOrSlug || '');
       if (!slug) {
         navigateTo('home');
         return;
@@ -89,13 +121,7 @@ export const App: React.FC = () => {
       setCurrentPage('custom');
       setActiveCustomSlug(slug);
       setActiveBlogSlug(null);
-
-      const targetHash = `#/${slug}`;
-      if (window.location.pathname === '/admin') {
-        window.history.pushState(null, '', `/${targetHash}`);
-      } else if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
-      }
+      pushCleanPath(`/${slug}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -108,22 +134,7 @@ export const App: React.FC = () => {
     setCurrentPage(nextPage);
     setActiveBlogSlug(null);
     setActiveCustomSlug(null);
-
-    if (nextPage === 'admin') {
-      if (window.location.hash) {
-        window.history.pushState(null, '', '/admin');
-      } else if (window.location.pathname !== '/admin') {
-        window.history.pushState(null, '', '/admin');
-      }
-    } else {
-      const targetHash = nextPage === 'home' ? '#/' : `#/${nextPage}`;
-      if (window.location.pathname === '/admin') {
-        window.history.pushState(null, '', `/${targetHash}`);
-      } else if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
-      }
-    }
-
+    pushCleanPath(buildPath(nextPage));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -131,10 +142,7 @@ export const App: React.FC = () => {
     setCurrentPage('blog');
     setActiveBlogSlug(slug);
     setActiveCustomSlug(null);
-    const targetHash = slug ? `#/blog/${slug}` : '#/blog';
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
-    }
+    pushCleanPath(buildPath('blog', slug || undefined));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -146,10 +154,8 @@ export const App: React.FC = () => {
       setActiveCustomSlug((prev) => (prev === resolved.customSlug ? prev : resolved.customSlug));
     };
 
-    window.addEventListener('hashchange', syncRoute);
     window.addEventListener('popstate', syncRoute);
     return () => {
-      window.removeEventListener('hashchange', syncRoute);
       window.removeEventListener('popstate', syncRoute);
     };
   }, []);

@@ -1552,7 +1552,7 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
                 {editingCustomId === 'new' ? 'Create New Page' : `Edit Page: ${customDraft.title}`}
               </h2>
               <p className="text-[11px] font-mono text-[#626262]">
-                URL: #/{toSlug(customDraft.slug || customDraft.title) || 'new-page'}
+                URL: /{toSlug(customDraft.slug || customDraft.title) || 'new-page'}
               </p>
             </div>
           </div>
@@ -1596,7 +1596,7 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
               <label className="block text-xs font-bold text-[#171717] mb-1">URL Slug *</label>
               <div className="flex items-center rounded-lg border border-[#E7E7E7] overflow-hidden focus-within:ring-2 focus-within:ring-[#E50914]">
                 <span className="px-3 py-2 bg-[#F8F9FB] text-xs font-mono text-[#626262] border-r border-[#E7E7E7]">
-                  #/
+                  /
                 </span>
                 <input
                   type="text"
@@ -1976,7 +1976,7 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-[#171717]">{pg.title}</span>
-                    <span className="text-[11px] font-mono text-[#626262]">#/{pg.slug}</span>
+                    <span className="text-[11px] font-mono text-[#626262]">/{pg.slug}</span>
                     <span
                       className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
                         pg.published
