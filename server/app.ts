@@ -533,5 +533,14 @@ export function createApiApp(): express.Express {
     res.send(`${directives.join('\n')}\n`);
   });
 
+  // --- Legal Shortcut Redirects ---
+  app.get(['/privacy', '/privacy/'], (_req, res) => {
+    res.redirect(301, '/privacy-policy');
+  });
+
+  app.get(['/terms', '/terms/'], (_req, res) => {
+    res.redirect(301, '/terms-of-service');
+  });
+
   return app;
 }

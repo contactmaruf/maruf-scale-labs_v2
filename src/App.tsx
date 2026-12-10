@@ -57,6 +57,14 @@ const parseSegments = (normalized: string): ParsedRoute => {
     return { page: 'services', blogSlug: null, serviceSlug: slug || null, customSlug: null };
   }
 
+  if (head === 'privacy') {
+    return { page: 'privacy-policy', blogSlug: null, serviceSlug: null, customSlug: null };
+  }
+
+  if (head === 'terms') {
+    return { page: 'terms-of-service', blogSlug: null, serviceSlug: null, customSlug: null };
+  }
+
   if (head !== 'custom' && VALID_ROUTES.includes(head as PageRoute)) {
     return { page: head as PageRoute, blogSlug: null, serviceSlug: null, customSlug: null };
   }
@@ -108,9 +116,14 @@ export const App: React.FC = () => {
     undefined
   );
 
-  // Strip any legacy #/... hash from the URL bar on initial load
+  // Normalize legacy #/... hashes and /privacy or /terms shortcut paths to canonical URLs
   useEffect(() => {
-    if (window.location.hash && window.location.hash.startsWith('#/')) {
+    const normalizedPath = normalizeSegment(window.location.pathname);
+    if (
+      (window.location.hash && window.location.hash.startsWith('#/')) ||
+      normalizedPath === 'privacy' ||
+      normalizedPath === 'terms'
+    ) {
       const resolved = resolveRouteFromLocation();
       const cleanPath = buildPath(
         resolved.page,
@@ -131,6 +144,14 @@ export const App: React.FC = () => {
       const slug = normalizeSegment(optionOrSlug || '');
       if (!slug) {
         navigateTo('home');
+        return;
+      }
+      if (slug === 'privacy') {
+        navigateTo('privacy-policy');
+        return;
+      }
+      if (slug === 'terms') {
+        navigateTo('terms-of-service');
         return;
       }
       setCurrentPage('custom');
@@ -177,6 +198,12 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const syncRoute = () => {
+      const normalizedPath = normalizeSegment(window.location.pathname);
+      if (normalizedPath === 'privacy') {
+        window.history.replaceState(null, '', '/privacy-policy');
+      } else if (normalizedPath === 'terms') {
+        window.history.replaceState(null, '', '/terms-of-service');
+      }
       const resolved = resolveRouteFromLocation();
       setCurrentPage((prev) => (prev === resolved.page ? prev : resolved.page));
       setActiveBlogSlug((prev) => (prev === resolved.blogSlug ? prev : resolved.blogSlug));
