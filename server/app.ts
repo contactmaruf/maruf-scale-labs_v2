@@ -397,7 +397,7 @@ export function createApiApp(): express.Express {
       const companyName = typeof body.companyName === 'string' ? body.companyName.trim() : '';
       const service =
         typeof body.service === 'string' ? body.service.trim() : 'AI Solutions & Automation';
-      const budget = typeof body.budget === 'string' ? body.budget.trim() : 'To Be Discussed';
+      const budget = typeof body.budget === 'string' ? body.budget.trim() : '';
       const message = typeof body.message === 'string' ? body.message.trim() : '';
 
       if (fullName.length < 2 || fullName.length > 120) {

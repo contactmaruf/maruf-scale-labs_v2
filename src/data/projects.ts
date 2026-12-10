@@ -228,8 +228,8 @@ export const DEFAULT_PROFILE_DATA: SiteProfile = {
   profileImage: '',
   email: 'contact.maruf26@gmail.com',
   phone: '+8801612750504',
-  location: 'Remote • Distributed Agency Operations',
-  operatingHours: '24/7 • 365 Days',
+  location: 'Kajla, Rajshahi, Bangladesh',
+  operatingHours: '24/7 • 365 Days • Average response time 2hr',
   socialLinks: {
     linkedin: 'https://www.linkedin.com',
     github: 'https://github.com',

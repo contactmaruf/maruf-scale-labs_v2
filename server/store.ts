@@ -39,8 +39,8 @@ const DEFAULT_PROFILE: SiteProfile = {
   profileImage: '',
   email: 'contact.maruf26@gmail.com',
   phone: '+8801612750504',
-  location: 'Remote • Distributed Agency Operations',
-  operatingHours: '24/7 • 365 Days',
+  location: 'Kajla, Rajshahi, Bangladesh',
+  operatingHours: '24/7 • 365 Days • Average response time 2hr',
   socialLinks: {
     linkedin: 'https://www.linkedin.com',
     github: 'https://github.com',
@@ -510,11 +510,30 @@ function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesCont
   };
 }
 
+const LEGACY_DEFAULT_LOCATION = 'Remote • Distributed Agency Operations';
+const LEGACY_DEFAULT_OPERATING_HOURS = '24/7 • 365 Days';
+
 function mergeProfile(raw?: Partial<SiteProfile> | null): SiteProfile {
   const p = raw && typeof raw === 'object' ? raw : {};
+  const resolvedLocation =
+    typeof p.location === 'string' &&
+    p.location.trim() &&
+    p.location.trim() !== LEGACY_DEFAULT_LOCATION
+      ? p.location
+      : DEFAULT_PROFILE.location;
+
+  const resolvedOperatingHours =
+    typeof p.operatingHours === 'string' &&
+    p.operatingHours.trim() &&
+    p.operatingHours.trim() !== LEGACY_DEFAULT_OPERATING_HOURS
+      ? p.operatingHours
+      : DEFAULT_PROFILE.operatingHours;
+
   return {
     ...DEFAULT_PROFILE,
     ...p,
+    location: resolvedLocation,
+    operatingHours: resolvedOperatingHours,
     socialLinks: {
       ...DEFAULT_PROFILE.socialLinks,
       ...(p.socialLinks || {}),

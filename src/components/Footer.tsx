@@ -149,7 +149,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </span>
               </p>
               <p>
-                Operating Model:
+                Location:
                 <span className="text-white block text-xs mt-0.5">
                   {profile.location}
                 </span>

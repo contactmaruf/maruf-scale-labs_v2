@@ -18,6 +18,8 @@ export interface ServiceOfferingItem {
   priceRange: string;
   pricePlaceholder: string;
   briefDesc: string;
+  includedServices?: string[];
+  priceNote?: string;
 }
 
 export interface ServiceSubPageDetail {
@@ -46,7 +48,13 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
         priceRange: '$50–$300',
         pricePlaceholder: 'e.g. $150',
         briefDesc:
-          'Automate repetitive multi-app tasks across CRMs, forms, email, Slack, and databases using reliable n8n or Zapier scenarios with clean error handling.',
+          'Turn scattered manual tasks into reliable, hands-free operational pipelines. We connect your CRM, email inbox, Google Sheets, Slack, Notion, forms, and payment tools through structured n8n or Zapier workflows—complete with AI data parsing, conditional routing, retry fallbacks, and instant alerts so leads and internal records sync in seconds.',
+        includedServices: [
+          'Custom n8n or Zapier multi-step scenarios wired to webhooks & REST APIs',
+          'AI classification, lead qualification & structured summary/email drafting',
+          'Automated CRM updates, invoice triggers, Slack/WhatsApp alerts & Sheet logs',
+          'Error handling, duplicate-run protection & straightforward team documentation',
+        ],
       },
       {
         id: 'ai-batch-image-creation',
@@ -54,7 +62,13 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
         priceRange: 'Starting from $10 (depending on requirements)',
         pricePlaceholder: 'e.g. $25',
         briefDesc:
-          'Generate cohesive product visuals, ad creatives, lifestyle variations, and catalog image sets tailored to your visual brief and batch volume.',
+          'Produce cohesive, studio-grade product visuals, lifestyle scenes, catalog variations, and ad-ready creative batches without slow photoshoots. Every batch is art-directed around your exact product silhouette, brand palette, lighting mood, and platform framing requirements.',
+        includedServices: [
+          'Consistent multi-image batches styled around your product & brand aesthetic',
+          'Lifestyle scene staging, background replacement & seasonal campaign themes',
+          'High-resolution upscaled masters sized for stores, Meta ads & social feeds',
+          'Iterative prompt & lighting refinement tailored to your quantity & brief',
+        ],
       },
       {
         id: 'ai-commercial-videos-ugc',
@@ -62,7 +76,13 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
         priceRange: '$50–$400',
         pricePlaceholder: 'e.g. $180',
         briefDesc:
-          'Scripted AI commercials, scroll-stopping paid ad creatives, and realistic product UGC-style videos formatted for social feeds and campaigns.',
+          'Launch scroll-stopping commercial spots, paid social ad creatives, and authentic UGC-style product showcase videos faster than traditional studio shoots. We combine high-retention opening hooks, natural product storytelling, realistic voiceovers, dynamic captions, and rhythmic pacing built to improve click-through rates and ROAS.',
+        includedServices: [
+          'Conversion-oriented ad scripts & 3-second scroll-stopping visual hooks',
+          'AI commercial product scenes, lifestyle shots & UGC-style presenter spots',
+          'Natural voiceover pacing, animated captions, music bed & SFX mastering',
+          'Multi-aspect exports (9:16 Reels/TikTok, 1:1 feed, 16:9 widescreen) + A/B variants',
+        ],
       },
       {
         id: 'ai-chatbots',
@@ -70,7 +90,13 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
         priceRange: '$20–$200',
         pricePlaceholder: 'e.g. $90',
         briefDesc:
-          'Custom-trained AI chatbots for websites and messaging channels that answer visitor questions accurately, qualify leads, and route inquiries automatically.',
+          'Deploy a reliable 24/7 AI assistant for your website or messaging channels trained strictly on your services, pricing FAQs, policies, and product catalog. Visitors receive fast, accurate answers and guided next steps while qualified leads are captured and routed straight to your inbox or CRM.',
+        includedServices: [
+          'Custom knowledge base grounded in your website copy, docs & pricing rules',
+          'Strict accuracy guardrails preventing off-topic or invented responses',
+          'Built-in lead qualification, quote routing & WhatsApp/email handoff links',
+          'Brand-matched chat interface & optional webhook/CRM lead logging',
+        ],
       },
     ],
     idealFor: [
@@ -120,6 +146,77 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
       'Sustainable customer acquisition comes from aligning technical search architecture, sharp positioning, and disciplined campaign testing—not vanity impressions.',
       'We structure SEO foundations, high-intent landing funnels, and multi-channel content programs so every dollar and publishing cycle builds compounding commercial momentum.',
     ],
+    offerings: [
+      {
+        id: 'mkt-meta-ads',
+        title: 'Meta Ads',
+        priceRange: '$35–$350',
+        pricePlaceholder: 'e.g. $150',
+        briefDesc:
+          'Full-lifecycle Facebook & Instagram paid advertising engineered for lead generation, e-commerce sales, and profitable ROAS scaling.',
+        includedServices: [
+          'Business Manager, Ad Account & Meta Pixel setup',
+          'Full-funnel campaign architecture (Awareness, Traffic & Conversions)',
+          'Audience research, Custom Audiences & Lookalike scaling',
+          'Advantage+ Shopping & Dynamic Product Catalog campaigns',
+          'High-converting Lead Generation & Instant Form funnels',
+          'Ad copywriting, creative hooks & structured A/B split testing',
+          'Retargeting sequences, budget pacing & ROAS optimization',
+          'Ad account audit, policy compliance & rejected ad troubleshooting',
+        ],
+      },
+      {
+        id: 'mkt-google-ads',
+        title: 'Google Ads',
+        priceRange: '$20–$300',
+        pricePlaceholder: 'e.g. $120',
+        briefDesc:
+          'Intent-driven Google Search, Shopping, Display, YouTube, and Performance Max campaigns built to capture high-intent demand and eliminate wasted spend.',
+        includedServices: [
+          'Keyword research, intent clustering & negative keyword lists',
+          'Google Search, Call-Only & Responsive Search Ad (RSA) campaigns',
+          'Performance Max (PMax) & Google Shopping / Merchant Center setup',
+          'YouTube video ad campaigns & Google Display remarketing funnels',
+          'Ad extensions (sitelinks, callouts, structured snippets & lead forms)',
+          'Smart bidding calibration (Target CPA, Target ROAS & Max Conversions)',
+          'Quality Score tuning, landing page alignment & CTR optimization',
+          'Competitor search benchmarking & wasted ad-spend audits',
+        ],
+      },
+      {
+        id: 'mkt-chatgpt-ads',
+        title: 'ChatGPT Ads',
+        priceRange: '$50–$300',
+        pricePlaceholder: 'e.g. $150',
+        briefDesc:
+          'Forward-looking AI-search and conversational advertising campaigns built to position your brand, offers, and conversion funnels inside ChatGPT discovery flows.',
+        includedServices: [
+          'Conversational query mapping & AI-placement campaign architecture',
+          'Sponsored recommendation copy & clear value-proposition hooks',
+          'Landing page alignment for AI-referred high-intent visitors',
+          'Brand entity & offer structuring for commercial prompt matching',
+          'UTM taxonomy & conversion attribution across AI ad traffic',
+          'Creative message testing & budget efficiency benchmarking',
+        ],
+      },
+      {
+        id: 'mkt-ga4-server-tracking',
+        title: 'Google Analytics 4, Server-Side Tracking, and Conversion Tracking',
+        priceRange: '$50–$500',
+        pricePlaceholder: 'e.g. $200',
+        briefDesc:
+          'Accurate, privacy-resilient first-party analytics and server-side conversion tracking so every ad platform receives complete, deduplicated revenue and lead signals.',
+        includedServices: [
+          'GA4 configuration, custom events & full e-commerce data schemas',
+          'Google Tag Manager (GTM) web container & clean DataLayer setup',
+          'Server-side GTM (sGTM) deployment via Stape or cloud containers',
+          'Meta Conversions API (CAPI) & event deduplication setup',
+          'Google Ads Enhanced Conversions & offline CRM conversion imports',
+          'Consent Mode v2, cross-domain tracking & UTM governance',
+          'Real-time debugging, Signal Match Quality tuning & Looker dashboards',
+        ],
+      },
+    ],
     idealFor: [
       'B2B and service brands looking for predictable inbound lead generation',
       'Growing companies migrating or relaunching sites without losing search equity',
@@ -166,6 +263,59 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
     overviewParagraphs: [
       'Decision-makers scroll fast. Whether introducing a SaaS platform, launching a product campaign, or building social authority, sharp motion design captures attention and communicates clarity faster than dense text alone.',
       'We combine script structure, kinetic typography, AI-assisted visual exploration, and clean post-production to deliver ready-to-publish campaign assets.',
+    ],
+    offerings: [
+      {
+        id: 'video-motion-graphics',
+        title: 'Motion Graphics',
+        priceRange: '$25–$250',
+        pricePlaceholder: 'e.g. $120',
+        briefDesc:
+          'Dynamic kinetic typography, animated UI walkthroughs, logo stings, custom vector icon animations, and visual transitions crafted to elevate product demos, SaaS interfaces, presentations, and paid commercials.',
+        includedServices: [
+          'Kinetic typography, title sequences & animated callout graphics',
+          'Logo reveals, branded transitions & broadcast lower-thirds',
+          'SaaS product UI highlights, screen animations & cursor walkthroughs',
+          'Animated infographics, charts & vector asset rigging',
+          'Sound effects (SFX) syncing with crisp 1080p or 4K exports',
+        ],
+        priceNote:
+          'Note: The final price depends on the length and quality of the video.',
+      },
+      {
+        id: 'video-brand-explainer',
+        title: 'Brand Explainer',
+        priceRange: '$30–$500',
+        pricePlaceholder: 'e.g. $220',
+        briefDesc:
+          'Narrative-driven explainer videos engineered to communicate complex products, platforms, or service offerings in seconds—pairing structured storytelling, storyboarding, bespoke visual direction, voiceover sync, and sound design.',
+        includedServices: [
+          'Conversion-oriented script structure & scene-by-scene storyboard',
+          'Custom branded visual scenes matching your exact color & type system',
+          'Voiceover pacing, licensed background music & audio mastering',
+          'Feature storytelling, problem-to-solution pacing & clear CTA ending',
+          '16:9 widescreen hero master ready for landing pages & campaigns',
+        ],
+        priceNote:
+          'Note: The final price depends on the length and quality of the video.',
+      },
+      {
+        id: 'video-short-form',
+        title: 'Short-form Video',
+        priceRange: '$30–$250',
+        pricePlaceholder: 'e.g. $95',
+        briefDesc:
+          'High-retention vertical videos tailored for Instagram Reels, TikTok, YouTube Shorts, and LinkedIn feeds—crafted with scroll-stopping 3-second hooks, dynamic captions, curated b-roll, and crisp mobile-first pacing.',
+        includedServices: [
+          'Scroll-stopping 3-second opening hooks & retention-focused editing',
+          'Dynamic stylized captions & on-screen emphasis callouts',
+          'B-roll integration, motion overlays & rhythmic pacing cuts',
+          'Multi-platform framing (9:16 vertical, 4:5 feed, 1:1 square)',
+          'Color grading, audio normalization & ready-to-publish exports',
+        ],
+        priceNote:
+          'Note: The final price depends on the length and quality of the video.',
+      },
     ],
     idealFor: [
       'Product and SaaS teams needing concise 60-second explainer and launch spots',
@@ -214,6 +364,78 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
       'Your website is your highest-leverage commercial asset. Slow templates, cluttered layouts, and confusing mobile navigation silently cost qualified leads every day.',
       'We design and code bespoke corporate websites and conversion landing pages using modern React, TypeScript, and clean responsive systems that load instantaneously and present your company with unmistakable authority.',
     ],
+    offerings: [
+      {
+        id: 'web-portfolio-website',
+        title: 'Portfolio Website',
+        priceRange: '$50–$300',
+        pricePlaceholder: 'e.g. $150',
+        briefDesc:
+          'A bespoke, ultra-responsive personal or creative agency portfolio engineered to spotlight flagship case studies, credentials, and direct client inquiry funnels with crisp typography and fast load times.',
+        includedServices: [
+          'Custom layout tailored for projects, case studies & visual storytelling',
+          'Interactive category filtering & responsive mobile/tablet views',
+          'Contact inquiry form, clean SEO metadata & fast frontend performance',
+          'Ready-to-deploy production build for custom domains',
+        ],
+      },
+      {
+        id: 'web-ecommerce-website',
+        title: 'E-commerce Website',
+        priceRange: '$100–$500',
+        pricePlaceholder: 'e.g. $280',
+        briefDesc:
+          'Conversion-focused online storefronts built with smooth product discovery, intuitive cart and checkout flows, secure payment integration, inventory structure, and mobile-first product pages designed to boost sales.',
+        includedServices: [
+          'Product catalog, category filters, size/color variants & stock status',
+          'Shopping cart, streamlined checkout & payment gateway integration',
+          'Mobile-optimized product detail pages & order confirmation flows',
+          'E-commerce conversion tracking & admin order management foundation',
+        ],
+      },
+      {
+        id: 'web-company-website',
+        title: 'Company Website',
+        priceRange: '$100–$1,000',
+        pricePlaceholder: 'e.g. $450',
+        briefDesc:
+          'Full multi-page corporate web platforms engineered for executive authority—pairing clean page architecture, CMS content editing, lead capture workflows, blog publishing, and technical SEO readiness.',
+        includedServices: [
+          'Multi-page architecture (Home, About, Services, Portfolio, Blog, Contact)',
+          'Admin dashboard CMS control, dynamic sitemap & SEO meta tooling',
+          'Lead capture funnels, form notifications & analytics readiness',
+          'Accessibility compliance, Core Web Vitals speed & cloud hosting setup',
+        ],
+      },
+      {
+        id: 'web-uiux-figma',
+        title: 'UI/UX Design using Figma',
+        priceRange: '$50–$250',
+        pricePlaceholder: 'e.g. $120',
+        briefDesc:
+          'Structured user-journey wireframes, high-fidelity desktop and mobile screens, interactive clickable Figma prototypes, and scalable design tokens that align stakeholders before development begins.',
+        includedServices: [
+          'User journey mapping, wireframes & clean information architecture',
+          'High-fidelity desktop, tablet & mobile screen designs in Figma',
+          'Reusable component library, typography scale & color system tokens',
+          'Clickable stakeholder prototype & developer-friendly handoff specs',
+        ],
+      },
+      {
+        id: 'web-to-app-conversion',
+        title: 'Website-to-App (and vice versa) Conversion',
+        priceRange: '$100–$500',
+        pricePlaceholder: 'e.g. $250',
+        briefDesc:
+          'Cross-platform conversion transforming your existing website into an installable mobile app experience (Android/iOS or PWA)—or converting an existing mobile app product into a fast, responsive web application.',
+        includedServices: [
+          'Website-to-mobile app packaging / PWA installability & app-like navigation',
+          'Mobile app-to-responsive web application UI & API workflow adaptation',
+          'Offline readiness, responsive touch ergonomics & unified state syncing',
+          'Cross-device QA verification & production store/web launch preparation',
+        ],
+      },
+    ],
     idealFor: [
       'Companies outgrowing generic page builders or slow legacy WordPress themes',
       'Startups and agencies needing high-converting product and service funnels',
@@ -261,6 +483,78 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
       'Shipping a SaaS product demands far more than an attractive landing page. It requires resilient multi-tenant data isolation, predictable role-based permissions, clean subscription billing logic, and responsive product workflows users enjoy operating daily.',
       'We partner with founders and product teams to take SaaS concepts from technical blueprint to production deployment—engineering reliable backends, intuitive customer dashboards, and scalable cloud architectures built for recurring revenue.',
     ],
+    offerings: [
+      {
+        id: 'saas-school-management',
+        title: 'School Management Solution',
+        priceRange: '$100–$1,000',
+        pricePlaceholder: 'e.g. $450',
+        briefDesc:
+          'Complete cloud school management software built to automate student admissions, daily attendance tracking, exam mark-sheets, fee invoicing, class timetables, and parent-teacher communication from a unified portal.',
+        includedServices: [
+          'Student enrollment, class sections, academic records & digital profiles',
+          'Attendance registers, exam grading & printable report card generation',
+          'Tuition fee billing, payment history tracking & automated receipts',
+          'Role-based dashboards for Principal/Admin, Teachers, Students & Parents',
+        ],
+      },
+      {
+        id: 'saas-doctors-chamber',
+        title: 'Doctor’s Chamber Solution',
+        priceRange: '$100–$1,000',
+        pricePlaceholder: 'e.g. $400',
+        briefDesc:
+          'Smart clinic and doctor’s chamber management platform designed to streamline online appointment scheduling, live patient serial queues, digital prescriptions, patient visit histories, and clinic billing.',
+        includedServices: [
+          'Online patient appointment booking & live chamber serial queue board',
+          'Electronic patient visit history, clinical notes & printable prescriptions',
+          'Consultation fee billing, daily earnings logs & follow-up reminders',
+          'Separate Doctor & Receptionist / Assistant access permissions',
+        ],
+      },
+      {
+        id: 'saas-guest-house',
+        title: 'Guest House Management Solution',
+        priceRange: '$100–$1,000',
+        pricePlaceholder: 'e.g. $400',
+        briefDesc:
+          'Dedicated hospitality and guest house management SaaS centralizing room availability calendars, direct bookings, guest check-in and check-out workflows, housekeeping statuses, and itemized stay billing.',
+        includedServices: [
+          'Real-time room & bed availability calendar eliminating double bookings',
+          'Direct reservation intake, guest ID records & fast check-in/out',
+          'Housekeeping room status tracking & extra service/meal folio billing',
+          'Occupancy metrics, nightly rate presets & multi-property support',
+        ],
+      },
+      {
+        id: 'saas-restaurant-management',
+        title: 'Restaurant Management Solution',
+        priceRange: '$100–$1,000',
+        pricePlaceholder: 'e.g. $450',
+        briefDesc:
+          'All-in-one restaurant POS and kitchen operations software unifying QR digital menus, table-side ordering, real-time Kitchen Display System (KDS) routing, takeaway billing, and daily revenue analytics.',
+        includedServices: [
+          'QR code menu ordering, dine-in table layout & fast POS billing',
+          'Live Kitchen Display System (KDS) & instant KOT order printing',
+          'Takeaway/delivery order management, item modifiers & tax handling',
+          'Daily sales reports, shift reconciliation & ingredient alert hooks',
+        ],
+      },
+      {
+        id: 'saas-inventory-management',
+        title: 'Inventory Management Solution',
+        priceRange: '$100–$1,000',
+        pricePlaceholder: 'e.g. $450',
+        briefDesc:
+          'Real-time inventory control and stock tracking SaaS helping wholesalers, retailers, and warehouses monitor SKU levels, automate low-stock reorder alerts, manage suppliers, and audit stock valuation effortlessly.',
+        includedServices: [
+          'Live SKU stock tracking, barcode/QR lookup & multi-warehouse logs',
+          'Supplier management, purchase orders & stock-in / stock-out transfers',
+          'Automated low-stock reorder thresholds & batch/expiry tracking',
+          'COGS, stock movement history & downloadable CSV/PDF audit reports',
+        ],
+      },
+    ],
     idealFor: [
       'Founders turning a validated workflow or internal tool into a commercial SaaS product',
       'B2B teams building multi-tenant client portals, analytics apps, or AI-powered tools',
@@ -307,6 +601,64 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
     overviewParagraphs: [
       'A strong brand removes friction before a single sales conversation happens. When your logo mark, typography, color contrast, and product UI feel unified, customers immediately perceive higher reliability and craft.',
       'We design cohesive brand identities rooted in clarity and versatility—equally sharp on a 32px browser favicon, a mobile product interface, a pitch deck, or an executive landing page.',
+    ],
+    offerings: [
+      {
+        id: 'brand-logo-design',
+        title: 'Logo Design',
+        priceRange: '$10–$100',
+        pricePlaceholder: 'e.g. $45',
+        briefDesc:
+          'Distinctive, memorable logo marks, custom wordmarks, and compact favicon icons crafted for instant recognition across websites, mobile apps, packaging, and print materials.',
+        includedServices: [
+          'Original primary logo mark, wordmark & square icon / favicon lockups',
+          'Full-color, dark-background & clean monochrome variations',
+          'Brand color codes (HEX, RGB, CMYK) & font pairing specifications',
+          'Scalable vector masters (SVG, EPS, PDF) & high-res transparent PNGs',
+        ],
+      },
+      {
+        id: 'brand-banner-poster-flyer',
+        title: 'Banner, Poster, and Flyer Design',
+        priceRange: '$10–$200',
+        pricePlaceholder: 'e.g. $50',
+        briefDesc:
+          'High-impact digital banners, event posters, campaign graphics, and print-ready promotional flyers engineered with clear visual hierarchy and crisp brand consistency to command immediate attention.',
+        includedServices: [
+          'Web hero banners, social media headers & paid ad display sets',
+          'Event posters, promotional flyers & handout marketing collateral',
+          'Balanced typographic hierarchy focused on readability and conversion',
+          'Print-ready CMYK PDFs (with bleed/trim marks) & sharp RGB web files',
+        ],
+      },
+      {
+        id: 'brand-image-to-vector',
+        title: 'Image to Vector File',
+        priceRange: '$10–$100',
+        pricePlaceholder: 'e.g. $25',
+        briefDesc:
+          'Precision manual vector tracing converting low-resolution raster images, sketches, or blurry logos into razor-sharp, infinitely scalable vector artwork ready for large-format printing, signage, and embroidery.',
+        includedServices: [
+          'Clean hand-drawn Bezier paths with smooth curves and sharp anchor points',
+          'Pixelation removal, line-art cleanup & faithful color separation',
+          'Ready-to-scale outputs for billboards, merch, screen printing & laser cut',
+          'Editable AI, EPS, SVG, and print-ready vector PDF source files',
+        ],
+      },
+      {
+        id: 'brand-identity-design',
+        title: 'Brand Identity Design',
+        priceRange: '$30–$300',
+        pricePlaceholder: 'e.g. $160',
+        briefDesc:
+          'A complete, unified visual identity system bringing together logo architecture, strategic color palettes, typographic hierarchies, brand guidelines, and cohesive launch collateral built for long-term digital and physical growth.',
+        includedServices: [
+          'Complete logo suite (primary, stacked, monogram & social avatars)',
+          'Strategic brand color architecture, typography scale & layout rules',
+          'Comprehensive Brand Guidelines PDF covering usage do’s and don’ts',
+          'Stationery, social media templates & UI/web style tokens kit',
+        ],
+      },
     ],
     idealFor: [
       'New startups and SaaS products establishing an authoritative visual identity from scratch',

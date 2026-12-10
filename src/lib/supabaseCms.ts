@@ -217,11 +217,30 @@ function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesCont
   };
 }
 
+const LEGACY_DEFAULT_LOCATION = 'Remote • Distributed Agency Operations';
+const LEGACY_DEFAULT_OPERATING_HOURS = '24/7 • 365 Days';
+
 function mergeProfile(raw?: Partial<SiteProfile> | null): SiteProfile {
   const p = raw && typeof raw === 'object' ? raw : {};
+  const resolvedLocation =
+    typeof p.location === 'string' &&
+    p.location.trim() &&
+    p.location.trim() !== LEGACY_DEFAULT_LOCATION
+      ? p.location
+      : DEFAULT_PROFILE_DATA.location;
+
+  const resolvedOperatingHours =
+    typeof p.operatingHours === 'string' &&
+    p.operatingHours.trim() &&
+    p.operatingHours.trim() !== LEGACY_DEFAULT_OPERATING_HOURS
+      ? p.operatingHours
+      : DEFAULT_PROFILE_DATA.operatingHours;
+
   return {
     ...DEFAULT_PROFILE_DATA,
     ...p,
+    location: resolvedLocation,
+    operatingHours: resolvedOperatingHours,
     socialLinks: {
       ...DEFAULT_PROFILE_DATA.socialLinks,
       ...(p.socialLinks || {}),

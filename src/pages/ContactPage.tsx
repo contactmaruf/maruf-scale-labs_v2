@@ -21,7 +21,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
     workEmail: '',
     companyName: '',
     service: initialService || defaultServiceTitle,
-    budget: '$5,000 - $10,000',
+    budget: '',
     message: '',
   });
 
@@ -81,7 +81,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
         workEmail: '',
         companyName: '',
         service: initialService || defaultServiceTitle,
-        budget: '$5,000 - $10,000',
+        budget: '',
         message: '',
       });
       setErrors({});
@@ -261,13 +261,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
                       value={formData.budget}
                       onChange={handleChange}
                       disabled={isSubmitting}
-                      className="w-full px-4 py-3 rounded-xl border border-[#E7E7E7] hover:border-gray-400 bg-white text-sm text-[#171717] transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] min-h-[44px]"
+                      className={`w-full px-4 py-3 rounded-xl border border-[#E7E7E7] hover:border-gray-400 bg-white text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] min-h-[44px] ${
+                        formData.budget ? 'text-[#171717]' : 'text-[#626262]'
+                      }`}
                     >
-                      <option value="Under $5,000">Under $5,000</option>
-                      <option value="$5,000 - $10,000">$5,000 - $10,000</option>
-                      <option value="$10,000 - $25,000">$10,000 - $25,000</option>
-                      <option value="$25,000+">$25,000+</option>
-                      <option value="To Be Discussed">To Be Discussed</option>
+                      <option value="">Select range</option>
+                      <option value="50$ to 500$">50$ to 500$</option>
+                      <option value="501$ to 1000$">501$ to 1000$</option>
+                      <option value="1001$ to 1500$">1001$ to 1500$</option>
+                      <option value="1501$ to 2000$">1501$ to 2000$</option>
+                      <option value="2001$ to 2500$">2001$ to 2500$</option>
+                      <option value="2501$ to 3000$">2501$ to 3000$</option>
+                      <option value="3001$ to 3500$">3001$ to 3500$</option>
+                      <option value="3501$ to 4000$">3501$ to 4000$</option>
+                      <option value="4001$ to 4500$">4001$ to 4500$</option>
+                      <option value="4501$ to 5000$">4501$ to 5000$</option>
+                      <option value="To be discussed">To be discussed</option>
                     </select>
                   </div>
                 </div>
@@ -343,7 +352,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
 
                   <div className="p-4 bg-white rounded-xl border border-[#E7E7E7] hover:border-[#E50914] transition-colors">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1">
-                      Global Location
+                      Location
                     </span>
                     <span className="text-sm font-semibold text-[#171717]">
                       {profile.location}
