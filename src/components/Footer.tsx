@@ -2,6 +2,7 @@ import React from 'react';
 import { PageRoute } from '../types';
 import { Reveal } from './MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
+import { getServiceSlug } from '../utils/serviceSlug';
 
 interface FooterProps {
   onNavigate: (page: PageRoute, optionOrSlug?: string) => void;
@@ -124,10 +125,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">Capabilities</h4>
             <ul className="space-y-2.5 text-sm text-gray-400">
-              {skills.slice(0, 5).map((svc) => (
+              {skills.slice(0, 6).map((svc) => (
                 <li key={svc.id}>
                   <button
-                    onClick={() => onNavigate('services')}
+                    onClick={() => onNavigate('services', getServiceSlug(svc))}
                     className="hover:text-[#E50914] transition-colors cursor-pointer text-left"
                   >
                     {svc.title}

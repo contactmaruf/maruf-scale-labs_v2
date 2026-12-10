@@ -17,6 +17,7 @@ interface ChatMessage {
   ctaLabel?: string;
   ctaPage?: PageRoute;
   ctaService?: string;
+  serviceSlug?: string;
   whatsappNumber?: string;
 }
 
@@ -391,6 +392,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
       ctaLabel: result.ctaLabel,
       ctaPage: result.ctaPage,
       ctaService: result.ctaService,
+      serviceSlug: result.serviceSlug,
       whatsappNumber: result.whatsappNumber,
     };
 
@@ -547,8 +549,17 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
                     <p className="whitespace-pre-line">{msg.content}</p>
 
                     {/* Contextual CTA & WhatsApp Buttons inside assistant message */}
-                    {msg.role === 'assistant' && ((msg.ctaLabel && msg.ctaPage) || msg.whatsappNumber) && (
+                    {msg.role === 'assistant' && ((msg.ctaLabel && msg.ctaPage) || msg.serviceSlug || msg.whatsappNumber) && (
                       <div className="mt-3 pt-2.5 border-t border-[#E7E7E7] space-y-2">
+                        {msg.serviceSlug && (
+                          <button
+                            onClick={() => handleCtaAction('services', msg.serviceSlug)}
+                            className="btn-brand-secondary group w-full px-3.5 py-2 bg-white border border-[#E7E7E7] hover:border-[#E50914] text-[#171717] text-xs font-bold rounded-lg inline-flex items-center justify-between gap-2 cursor-pointer"
+                          >
+                            <span>View Dedicated Service Page</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#E50914] shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
+                          </button>
+                        )}
                         {msg.whatsappNumber && (
                           <a
                             href={`https://wa.me/${msg.whatsappNumber.replace(/[^0-9]/g, '')}`}

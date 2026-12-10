@@ -1,19 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring, useMotionValueEvent } from 'motion/react';
+import { ChevronDown } from 'lucide-react';
 import { PageRoute } from '../types';
 import { MenuIcon, CloseIcon } from './Icons';
 import { useSiteData } from '../context/SiteDataContext';
+import { getServiceSlug } from '../utils/serviceSlug';
 
 interface NavbarProps {
   currentPage: PageRoute;
+  activeServiceSlug?: string | null;
   activeCustomSlug?: string | null;
   onNavigate: (page: PageRoute, optionOrSlug?: string) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ currentPage, activeCustomSlug, onNavigate }) => {
-  const { profile, customPages } = useSiteData();
+export const Navbar: React.FC<NavbarProps> = ({
+  currentPage,
+  activeServiceSlug,
+  activeCustomSlug,
+  onNavigate,
+}) => {
+  const { profile, skills, customPages } = useSiteData();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
+  const [desktopServicesOpen, setDesktopServicesOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const servicesDropdownRef = useRef<HTMLDivElement | null>(null);
+  const closeTimeoutRef = useRef<number | null>(null);
 
   const { scrollY, scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -31,11 +43,42 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, activeCustomSlug, o
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
         setMobileMenuOpen(false);
+      } else {
+        setDesktopServicesOpen(false);
       }
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  useEffect(() => {
+    if (!desktopServicesOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        servicesDropdownRef.current &&
+        !servicesDropdownRef.current.contains(e.target as Node)
+      ) {
+        setDesktopServicesOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDesktopServicesOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [desktopServicesOpen]);
+
+  useEffect(() => {
+    if (currentPage === 'services' && activeServiceSlug) {
+      setMobileServicesOpen(true);
+    }
+  }, [currentPage, activeServiceSlug]);
 
   const navLinks: { label: string; page: PageRoute; customSlug?: string }[] = [
     { label: 'Home', page: 'home' },
@@ -49,9 +92,28 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, activeCustomSlug, o
       .map((p) => ({ label: p.title, page: 'custom' as PageRoute, customSlug: p.slug })),
   ];
 
-  const handleLinkClick = (page: PageRoute, customSlug?: string) => {
-    onNavigate(page, customSlug);
+  const handleLinkClick = (page: PageRoute, optionOrSlug?: string) => {
+    onNavigate(page, optionOrSlug);
     setMobileMenuOpen(false);
+    setDesktopServicesOpen(false);
+  };
+
+  const openServicesDropdown = () => {
+    if (closeTimeoutRef.current) {
+      window.clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+    setDesktopServicesOpen(true);
+  };
+
+  const scheduleCloseServicesDropdown = () => {
+    if (closeTimeoutRef.current) {
+      window.clearTimeout(closeTimeoutRef.current);
+    }
+    closeTimeoutRef.current = window.setTimeout(() => {
+      setDesktopServicesOpen(false);
+      closeTimeoutRef.current = null;
+    }, 120);
   };
 
   const brandTokens = profile.brandName.trim().split(' ');
@@ -95,6 +157,106 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, activeCustomSlug, o
                 item.page === 'custom'
                   ? currentPage === 'custom' && activeCustomSlug === item.customSlug
                   : currentPage === item.page;
+
+              if (item.page === 'services') {
+                return (
+                  <div
+                    key="services-dropdown"
+                    ref={servicesDropdownRef}
+                    className="relative flex items-center"
+                    onMouseEnter={openServicesDropdown}
+                    onMouseLeave={scheduleCloseServicesDropdown}
+                  >
+                    <button
+                      onClick={() => handleLinkClick('services')}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`pl-3.5 pr-1 py-2 text-sm transition-all duration-150 relative whitespace-nowrap font-medium cursor-pointer ${
+                        isActive
+                          ? 'text-[#E50914] font-semibold'
+                          : 'text-[#171717] hover:text-[#E50914]'
+                      }`}
+                    >
+                      {item.label}
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-active-underline"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute bottom-0 left-3 right-0 h-0.5 bg-[#E50914] rounded-full"
+                        />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDesktopServicesOpen((prev) => !prev)}
+                      aria-expanded={desktopServicesOpen}
+                      aria-label="Toggle Services submenu"
+                      className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                        isActive || desktopServicesOpen
+                          ? 'text-[#E50914]'
+                          : 'text-[#626262] hover:text-[#E50914]'
+                      }`}
+                    >
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                          desktopServicesOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {desktopServicesOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 4 }}
+                          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                          className="absolute left-0 top-full pt-2 w-72 z-50"
+                        >
+                          <div className="bg-white border border-[#E7E7E7] rounded-xl shadow-xl py-2 overflow-hidden">
+                            <button
+                              onClick={() => handleLinkClick('services')}
+                              className={`w-full text-left px-4 py-2.5 text-xs font-bold border-b border-[#E7E7E7] transition-colors cursor-pointer flex items-center justify-between ${
+                                currentPage === 'services' && !activeServiceSlug
+                                  ? 'text-[#E50914] bg-[#F8F9FB]'
+                                  : 'text-[#171717] hover:bg-[#F8F9FB] hover:text-[#E50914]'
+                              }`}
+                            >
+                              <span>All Services Overview</span>
+                              <span className="text-[11px] font-mono text-[#626262]">
+                                {skills.length}
+                              </span>
+                            </button>
+
+                            <div className="py-1 max-h-[65vh] overflow-y-auto">
+                              {skills.map((svc) => {
+                                const slug = getServiceSlug(svc);
+                                const isSubActive =
+                                  currentPage === 'services' &&
+                                  (activeServiceSlug === slug || activeServiceSlug === svc.id);
+                                return (
+                                  <button
+                                    key={svc.id}
+                                    onClick={() => handleLinkClick('services', slug)}
+                                    className={`w-full text-left px-4 py-2.5 text-xs transition-colors cursor-pointer block ${
+                                      isSubActive
+                                        ? 'text-[#E50914] font-bold bg-[#F8F9FB]'
+                                        : 'text-[#171717] font-medium hover:bg-[#F8F9FB] hover:text-[#E50914]'
+                                    }`}
+                                  >
+                                    {svc.title}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              }
+
               return (
                 <button
                   key={`${item.page}-${item.customSlug || 'core'}`}
@@ -144,7 +306,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, activeCustomSlug, o
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -160,13 +322,82 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, activeCustomSlug, o
                 item.page === 'custom'
                   ? currentPage === 'custom' && activeCustomSlug === item.customSlug
                   : currentPage === item.page;
+
+              if (item.page === 'services') {
+                return (
+                  <div key="mobile-services-group" className="space-y-1">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handleLinkClick('services')}
+                        className={`flex-1 text-left px-4 py-3 rounded-lg text-base transition-colors cursor-pointer ${
+                          isActive && !activeServiceSlug
+                            ? 'bg-[#F8F9FB] text-[#E50914] font-bold'
+                            : isActive
+                            ? 'text-[#E50914] font-bold'
+                            : 'text-[#171717] font-medium hover:bg-[#F8F9FB] hover:text-[#E50914]'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileServicesOpen((prev) => !prev)}
+                        aria-expanded={mobileServicesOpen}
+                        aria-label="Expand service sub-pages"
+                        className="p-3 rounded-lg text-[#626262] hover:bg-[#F8F9FB] hover:text-[#E50914] cursor-pointer"
+                      >
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-150 ${
+                            mobileServicesOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {mobileServicesOpen && (
+                      <div className="pl-4 ml-2 border-l border-[#E7E7E7] space-y-1 py-1">
+                        <button
+                          onClick={() => handleLinkClick('services')}
+                          className={`block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                            currentPage === 'services' && !activeServiceSlug
+                              ? 'bg-[#F8F9FB] text-[#E50914] font-semibold'
+                              : 'text-[#626262] hover:bg-[#F8F9FB] hover:text-[#E50914]'
+                          }`}
+                        >
+                          All Services Overview
+                        </button>
+                        {skills.map((svc) => {
+                          const slug = getServiceSlug(svc);
+                          const isSubActive =
+                            currentPage === 'services' &&
+                            (activeServiceSlug === slug || activeServiceSlug === svc.id);
+                          return (
+                            <button
+                              key={svc.id}
+                              onClick={() => handleLinkClick('services', slug)}
+                              className={`block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                                isSubActive
+                                  ? 'bg-[#F8F9FB] text-[#E50914] font-semibold'
+                                  : 'text-[#171717] hover:bg-[#F8F9FB] hover:text-[#E50914]'
+                              }`}
+                            >
+                              {svc.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <button
                   key={`${item.page}-${item.customSlug || 'core'}`}
                   onClick={() => handleLinkClick(item.page, item.customSlug)}
                   className={`block w-full text-left px-4 py-3 rounded-lg text-base transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#F8F9FB] text-[#E50914] font-bold border-l-4 border-[#E50914]'
+                      ? 'bg-[#F8F9FB] text-[#E50914] font-bold'
                       : 'text-[#171717] font-medium hover:bg-[#F8F9FB] hover:text-[#E50914]'
                   }`}
                 >

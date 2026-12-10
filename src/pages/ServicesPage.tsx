@@ -1,43 +1,393 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { PageRoute, ServiceIconKey } from '../types';
+import { ArrowLeft } from 'lucide-react';
+import { PageRoute, ServiceIconKey, SkillServiceItem } from '../types';
 import {
   SparklesIcon,
   TrendingUpIcon,
   VideoIcon,
   CodeIcon,
   LayersIcon,
+  SaasIcon,
+  PaletteIcon,
   CheckCircleIcon,
   ArrowRightIcon,
 } from '../components/Icons';
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
+import { getServiceSlug } from '../utils/serviceSlug';
+import { getServiceSubPageDetail } from '../data/servicePageDetails';
 
 interface ServicesPageProps {
-  onNavigate: (page: PageRoute, serviceCategory?: string) => void;
+  onNavigate: (page: PageRoute, optionOrSlug?: string) => void;
+  activeSlug?: string | null;
 }
 
-function renderServiceIcon(icon: ServiceIconKey) {
+function renderServiceIcon(icon: ServiceIconKey, className = 'w-6 h-6') {
   switch (icon) {
     case 'sparkles':
-      return <SparklesIcon className="w-6 h-6" />;
+      return <SparklesIcon className={className} />;
     case 'trending':
-      return <TrendingUpIcon className="w-6 h-6" />;
+      return <TrendingUpIcon className={className} />;
     case 'video':
-      return <VideoIcon className="w-6 h-6" />;
+      return <VideoIcon className={className} />;
     case 'code':
-      return <CodeIcon className="w-6 h-6" />;
+      return <CodeIcon className={className} />;
+    case 'saas':
+      return <SaasIcon className={className} />;
+    case 'palette':
+      return <PaletteIcon className={className} />;
     default:
-      return <LayersIcon className="w-6 h-6" />;
+      return <LayersIcon className={className} />;
   }
 }
 
-export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate }) => {
+export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSlug }) => {
   const { skills, pagesContent } = useSiteData();
   const svcContent = pagesContent.services;
   const workflowSteps = svcContent.workflowSteps;
 
+  const selectedService: SkillServiceItem | undefined = activeSlug
+    ? skills.find((s) => getServiceSlug(s) === activeSlug || s.id === activeSlug)
+    : undefined;
+
+  // Handle unknown /services/<invalid-slug> gracefully
+  if (activeSlug && !selectedService) {
+    return (
+      <div className="bg-white py-24 sm:py-32">
+        <div className="max-w-xl mx-auto px-4 text-center space-y-5">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#E50914]">
+            Service Not Found
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#171717]">
+            Service Page Unavailable
+          </h1>
+          <p className="text-sm text-[#626262] leading-relaxed">
+            The service &ldquo;/services/{activeSlug}&rdquo; could not be found. Browse our full
+            service catalog to select an active capability.
+          </p>
+          <div className="pt-2">
+            <button
+              onClick={() => onNavigate('services')}
+              className="btn-brand-primary inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-6 py-3 rounded-xl text-sm font-bold cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>View All Services</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- DEDICATED SERVICE SUB-PAGE (/services/:slug) ---
+  if (selectedService) {
+    const selectedIndex = skills.findIndex((s) => s.id === selectedService.id);
+    const detail = getServiceSubPageDetail(selectedService);
+    const otherServices = skills.filter((s) => s.id !== selectedService.id);
+
+    return (
+      <div className="bg-white">
+        {/* Sub-Page Header */}
+        <section className="py-12 sm:py-20 bg-[#F8F9FB] border-b border-[#E7E7E7]">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
+          >
+            {/* Breadcrumb Back Navigation */}
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-[#626262]">
+              <button
+                onClick={() => onNavigate('services')}
+                className="inline-flex items-center gap-1.5 hover:text-[#E50914] transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>All Services</span>
+              </button>
+              <span aria-hidden="true">/</span>
+              <span className="text-[#171717] truncate">{selectedService.title}</span>
+            </nav>
+
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-white text-[#E50914] flex items-center justify-center border border-[#E7E7E7] shadow-xs shrink-0">
+                {renderServiceIcon(selectedService.icon)}
+              </div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#626262]">
+                <span className="font-mono text-[#E50914]">
+                  {String(selectedIndex + 1).padStart(2, '0')}
+                </span>
+                <span aria-hidden="true">&middot;</span>
+                <span>{detail.eyebrow}</span>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h1 className="text-3xl sm:text-5xl font-extrabold text-[#171717] tracking-tight text-balance">
+                {selectedService.title}
+              </h1>
+              <p className="text-base sm:text-lg text-[#626262] leading-relaxed max-w-3xl">
+                {selectedService.fullDesc || selectedService.shortDesc}
+              </p>
+              {selectedService.skills.length > 0 && (
+                <p className="text-xs sm:text-sm font-medium text-[#626262]">
+                  {selectedService.skills.join(' · ')}
+                </p>
+              )}
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+              <button
+                onClick={() => onNavigate('contact', selectedService.title)}
+                className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-6 py-3.5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Start a {selectedService.title} Project</span>
+                <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </button>
+              <button
+                onClick={() => onNavigate('services')}
+                className="btn-brand-secondary bg-white text-[#171717] border border-[#E7E7E7] px-6 py-3.5 rounded-xl text-sm font-bold inline-flex items-center justify-center cursor-pointer"
+              >
+                Explore All Services
+              </button>
+            </div>
+
+            {isSafeVideoUrl(selectedService.videoUrl) && (
+              <div className="pt-4">
+                <ResponsiveVideo src={selectedService.videoUrl} title={selectedService.title} />
+              </div>
+            )}
+          </motion.div>
+        </section>
+
+        {/* Overview & Deliverables Split */}
+        <section className="py-16 sm:py-20 bg-white border-b border-[#E7E7E7]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+              {/* Left Column: Narrative + Ideal Fit */}
+              <Reveal direction="right" className="lg:col-span-6 space-y-8">
+                <div className="space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                    Strategic Approach
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717] tracking-tight text-balance">
+                    {detail.overviewHeading}
+                  </h2>
+                  <div className="space-y-4 text-sm sm:text-base text-[#4A4A4A] leading-relaxed">
+                    {detail.overviewParagraphs.map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-6 border-t border-[#E7E7E7] space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
+                    Ideal Fit For
+                  </h3>
+                  <ul className="space-y-2.5">
+                    {detail.idealFor.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-sm text-[#626262]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E50914] mt-2 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="pt-6 border-t border-[#E7E7E7] space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
+                    Expected Outcomes
+                  </h3>
+                  <ul className="space-y-2.5">
+                    {detail.outcomes.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-sm text-[#171717]">
+                        <CheckCircleIcon className="w-4 h-4 text-[#E50914] shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Reveal>
+
+              {/* Right Column: Deliverables Panel */}
+              <Reveal
+                direction="left"
+                delay={0.08}
+                className="lg:col-span-6 bg-[#F8F9FB] border border-[#E7E7E7] rounded-2xl p-6 sm:p-8 space-y-6"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                    Included Capabilities
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-bold text-[#171717] mt-1">
+                    Core Deliverables
+                  </h3>
+                </div>
+
+                <div className="space-y-3.5">
+                  {(selectedService.deliverables.length > 0
+                    ? selectedService.deliverables
+                    : [selectedService.shortDesc]
+                  ).map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start gap-3 pb-3.5 border-b border-[#E7E7E7] last:border-b-0 last:pb-0 text-sm text-[#171717]"
+                    >
+                      <span className="font-mono text-xs font-bold text-[#E50914] mt-0.5 shrink-0 tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="leading-relaxed">{item}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {selectedService.skills.length > 0 && (
+                  <div className="pt-4 border-t border-[#E7E7E7]">
+                    <div className="text-xs font-bold uppercase tracking-wider text-[#626262] mb-2.5">
+                      Primary Focus &amp; Tooling
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedService.skills.map((tag, idx) => (
+                        <span
+                          key={idx}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-[#E7E7E7] text-[#171717]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </Reveal>
+            </div>
+          </div>
+        </section>
+
+        {/* Service Execution Phases */}
+        <section className="py-16 sm:py-20 bg-[#F8F9FB] border-b border-[#E7E7E7]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Reveal className="max-w-2xl mb-10">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                Delivery Roadmap
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717] mt-1">
+                How We Execute {selectedService.title}
+              </h2>
+            </Reveal>
+
+            <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {detail.processSteps.map((stepItem, idx) => (
+                <StaggerItem key={idx}>
+                  <div className="h-full bg-white border border-[#E7E7E7] rounded-2xl p-6 sm:p-7 space-y-3">
+                    <span className="text-xs font-mono font-bold text-[#E50914] tabular-nums">
+                      Phase {stepItem.step}
+                    </span>
+                    <h3 className="text-base sm:text-lg font-bold text-[#171717]">
+                      {stepItem.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#626262] leading-relaxed">
+                      {stepItem.desc}
+                    </p>
+                  </div>
+                </StaggerItem>
+              ))}
+            </StaggerGrid>
+          </div>
+        </section>
+
+        {/* Service FAQs */}
+        <section className="py-16 sm:py-20 bg-white border-b border-[#E7E7E7]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Reveal className="mb-10">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                Common Questions
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717] mt-1">
+                {selectedService.title} FAQs
+              </h2>
+            </Reveal>
+
+            <div className="divide-y divide-[#E7E7E7] border-y border-[#E7E7E7]">
+              {detail.faqs.map((faq, idx) => (
+                <Reveal key={idx} className="py-6 space-y-2">
+                  <h3 className="text-base font-bold text-[#171717]">{faq.question}</h3>
+                  <p className="text-sm text-[#626262] leading-relaxed">{faq.answer}</p>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Explore Other Services */}
+        {otherServices.length > 0 && (
+          <section className="py-14 sm:py-16 bg-[#F8F9FB] border-b border-[#E7E7E7]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#171717]">
+                  Other Services We Offer
+                </h2>
+                <button
+                  onClick={() => onNavigate('services')}
+                  className="text-xs font-bold text-[#E50914] hover:text-[#C6000D] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>View full catalog</span>
+                  <ArrowRightIcon className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {otherServices.map((other) => (
+                  <button
+                    key={other.id}
+                    onClick={() => onNavigate('services', getServiceSlug(other))}
+                    className="group text-left bg-white border border-[#E7E7E7] hover:border-[#E50914] rounded-xl p-5 transition-all duration-200 cursor-pointer flex items-start gap-3.5"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-[#F8F9FB] border border-[#E7E7E7] text-[#171717] group-hover:bg-[#E50914] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                      {renderServiceIcon(other.icon, 'w-5 h-5')}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-[#171717] group-hover:text-[#E50914] transition-colors">
+                        {other.title}
+                      </div>
+                      <p className="text-xs text-[#626262] mt-1 line-clamp-2">{other.shortDesc}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Bottom CTA */}
+        <section className="py-16 sm:py-20 bg-[#171717] text-white">
+          <Reveal className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#E50914]">
+              Ready To Begin
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold">
+              Scope Your {selectedService.title} Project
+            </h2>
+            <p className="text-sm sm:text-base text-gray-300 max-w-xl mx-auto">
+              Tell us about your objectives and timeline. We&apos;ll respond with a practical roadmap
+              and clear milestone proposal.
+            </p>
+            <div className="pt-2">
+              <button
+                onClick={() => onNavigate('contact', selectedService.title)}
+                className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-sm inline-flex items-center gap-2 cursor-pointer"
+              >
+                <span>Request {selectedService.title} Proposal</span>
+                <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </button>
+            </div>
+          </Reveal>
+        </section>
+      </div>
+    );
+  }
+
+  // --- SERVICES CATALOG OVERVIEW (/services) ---
   return (
     <div className="bg-white">
       {/* Header Banner */}
@@ -57,6 +407,22 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate }) => {
           <p className="text-sm sm:text-base text-[#626262] leading-relaxed max-w-2xl mx-auto">
             {svcContent.bannerSubtitle}
           </p>
+
+          {/* Direct Sub-Page Switcher */}
+          {skills.length > 0 && (
+            <div className="pt-4 flex flex-wrap items-center justify-center gap-2 max-w-3xl mx-auto">
+              {skills.map((service) => (
+                <button
+                  key={service.id}
+                  onClick={() => onNavigate('services', getServiceSlug(service))}
+                  className="px-3.5 py-2 rounded-lg bg-white border border-[#E7E7E7] hover:border-[#E50914] hover:text-[#E50914] text-xs font-semibold text-[#171717] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {service.title}
+                </button>
+              ))}
+            </div>
+          )}
+
           {isSafeVideoUrl(svcContent.sectionVideoUrl) && (
             <div className="pt-4 max-w-3xl mx-auto">
               <ResponsiveVideo src={svcContent.sectionVideoUrl} title={svcContent.bannerHeading} />
@@ -67,74 +433,81 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate }) => {
 
       {/* Dynamic Service Sections */}
       <div className="divide-y divide-[#E7E7E7]">
-        {skills.map((service, idx) => (
-          <section key={service.id} id={service.id} className="py-16 sm:py-20 bg-white overflow-x-clip">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                <Reveal direction="right" className="lg:col-span-5 space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-red-50 text-[#E50914] flex items-center justify-center border border-red-100">
-                    {renderServiceIcon(service.icon)}
-                  </div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
-                    Service {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717]">
-                    {service.title}
-                  </h2>
-                  <p className="text-sm sm:text-base text-[#626262] leading-relaxed">
-                    {service.fullDesc || service.shortDesc}
-                  </p>
-                  {service.skills.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {service.skills.map((skillTag, tagIdx) => (
-                        <span
-                          key={tagIdx}
-                          className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#F8F9FB] border border-[#E7E7E7] text-[#171717]"
-                        >
-                          {skillTag}
-                        </span>
-                      ))}
+        {skills.map((service, idx) => {
+          const serviceSlug = getServiceSlug(service);
+          return (
+            <section key={service.id} id={service.id} className="py-16 sm:py-20 bg-white overflow-x-clip">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                  <Reveal direction="right" className="lg:col-span-5 space-y-4">
+                    <div className="w-12 h-12 rounded-xl bg-red-50 text-[#E50914] flex items-center justify-center border border-red-100">
+                      {renderServiceIcon(service.icon)}
                     </div>
-                  )}
-                  <div className="pt-2">
-                    <button
-                      onClick={() => onNavigate('contact', service.title)}
-                      className="btn-brand-dark group inline-flex items-center gap-2 bg-[#171717] text-white px-5 py-2.5 rounded-lg text-sm font-semibold cursor-pointer"
-                    >
-                      <span>Discuss This Service</span>
-                      <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                    </button>
-                  </div>
-                </Reveal>
-
-                <Reveal
-                  direction="left"
-                  delay={0.08}
-                  className="lg:col-span-7 bg-[#F8F9FB] border border-[#E7E7E7] rounded-2xl p-6 sm:p-8 hover:border-[#E50914] transition-colors"
-                >
-                  <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#171717] mb-4">
-                    Deliverables &amp; Focus Areas
-                  </h3>
-                  <div className="space-y-3">
-                    {(service.deliverables.length > 0 ? service.deliverables : [service.shortDesc]).map(
-                      (item, itemIdx) => (
-                        <div key={itemIdx} className="flex items-start gap-3 text-xs sm:text-sm text-[#171717]">
-                          <CheckCircleIcon className="w-4 h-4 text-[#E50914] shrink-0 mt-0.5" />
-                          <span>{item}</span>
-                        </div>
-                      )
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                      Service {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717]">
+                      <button
+                        onClick={() => onNavigate('services', serviceSlug)}
+                        className="text-left hover:text-[#E50914] transition-colors cursor-pointer"
+                      >
+                        {service.title}
+                      </button>
+                    </h2>
+                    <p className="text-sm sm:text-base text-[#626262] leading-relaxed">
+                      {service.fullDesc || service.shortDesc}
+                    </p>
+                    {service.skills.length > 0 && (
+                      <p className="text-xs font-medium text-[#626262] pt-1">
+                        {service.skills.join(' · ')}
+                      </p>
                     )}
-                  </div>
-                  {isSafeVideoUrl(service.videoUrl) && (
-                    <div className="mt-6 pt-5 border-t border-[#E7E7E7]">
-                      <ResponsiveVideo src={service.videoUrl} title={service.title} />
+                    <div className="pt-2 flex flex-wrap items-center gap-3">
+                      <button
+                        onClick={() => onNavigate('services', serviceSlug)}
+                        className="btn-brand-primary group inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-5 py-2.5 rounded-lg text-sm font-semibold cursor-pointer"
+                      >
+                        <span>View Service Page</span>
+                        <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                      </button>
+                      <button
+                        onClick={() => onNavigate('contact', service.title)}
+                        className="btn-brand-secondary inline-flex items-center gap-2 bg-white border border-[#E7E7E7] text-[#171717] px-4 py-2.5 rounded-lg text-sm font-semibold cursor-pointer"
+                      >
+                        <span>Request Quote</span>
+                      </button>
                     </div>
-                  )}
-                </Reveal>
+                  </Reveal>
+
+                  <Reveal
+                    direction="left"
+                    delay={0.08}
+                    className="lg:col-span-7 bg-[#F8F9FB] border border-[#E7E7E7] rounded-2xl p-6 sm:p-8 hover:border-[#E50914] transition-colors"
+                  >
+                    <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#171717] mb-4">
+                      Deliverables &amp; Focus Areas
+                    </h3>
+                    <div className="space-y-3">
+                      {(service.deliverables.length > 0 ? service.deliverables : [service.shortDesc]).map(
+                        (item, itemIdx) => (
+                          <div key={itemIdx} className="flex items-start gap-3 text-xs sm:text-sm text-[#171717]">
+                            <CheckCircleIcon className="w-4 h-4 text-[#E50914] shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </div>
+                        )
+                      )}
+                    </div>
+                    {isSafeVideoUrl(service.videoUrl) && (
+                      <div className="mt-6 pt-5 border-t border-[#E7E7E7]">
+                        <ResponsiveVideo src={service.videoUrl} title={service.title} />
+                      </div>
+                    )}
+                  </Reveal>
+                </div>
               </div>
-            </div>
-          </section>
-        ))}
+            </section>
+          );
+        })}
       </div>
 
       {/* Project Workflow */}

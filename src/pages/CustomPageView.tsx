@@ -45,6 +45,10 @@ export const CustomPageView: React.FC<CustomPageViewProps> = ({ slug, onNavigate
         onNavigate('home');
         return;
       }
+      if (normalized.startsWith('services/')) {
+        onNavigate('services', normalized.slice('services/'.length));
+        return;
+      }
       if (BUILTIN_ROUTES.has(normalized as PageRoute)) {
         onNavigate(normalized as PageRoute);
         return;

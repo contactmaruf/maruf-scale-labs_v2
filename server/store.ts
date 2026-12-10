@@ -18,6 +18,7 @@ import type {
 } from '../src/types';
 import { DEFAULT_PAGES_CONTENT } from '../src/data/defaultPagesContent';
 import { BLOG_POSTS } from '../src/data/blogPosts';
+import { getServiceSlug, slugifyServiceTitle } from '../src/utils/serviceSlug';
 import {
   getAnonSupabase,
   getAuthedSupabase,
@@ -193,6 +194,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
 const DEFAULT_SKILLS: SkillServiceItem[] = [
   {
     id: 'svc-1',
+    slug: 'ai-solutions-automation',
     title: 'AI Solutions & Automation',
     shortDesc:
       'Streamline operations, automate repetitive workflows, and leverage smart model integration to scale output without increasing headcount.',
@@ -210,6 +212,7 @@ const DEFAULT_SKILLS: SkillServiceItem[] = [
   },
   {
     id: 'svc-2',
+    slug: 'digital-marketing-growth',
     title: 'Digital Marketing & Growth',
     shortDesc:
       'Search engine visibility, targeted social media distribution, and data-backed creative testing to acquire qualified customer pipelines.',
@@ -227,6 +230,7 @@ const DEFAULT_SKILLS: SkillServiceItem[] = [
   },
   {
     id: 'svc-3',
+    slug: 'video-production-creative-content',
     title: 'Video Production & Creative Content',
     shortDesc:
       'High-converting motion graphics, promotional spots, and creative assets designed to capture audience attention in crowded digital spaces.',
@@ -244,6 +248,7 @@ const DEFAULT_SKILLS: SkillServiceItem[] = [
   },
   {
     id: 'svc-4',
+    slug: 'website-design-development',
     title: 'Website Design & Development',
     shortDesc:
       'Fast, ultra-responsive corporate websites and landing pages engineered for intuitive user experiences, accessibility, and high conversion.',
@@ -258,6 +263,42 @@ const DEFAULT_SKILLS: SkillServiceItem[] = [
     ],
     skills: ['React & TypeScript', 'Tailwind CSS', 'UI/UX Systems', 'Core Web Vitals'],
     icon: 'code',
+  },
+  {
+    id: 'svc-5',
+    slug: 'software-as-a-service-saas',
+    title: 'Software as a Service (SaaS)',
+    shortDesc:
+      'End-to-end SaaS product engineering—multi-tenant architecture, authentication, subscription billing, and customer dashboards built to scale.',
+    fullDesc:
+      'We design and engineer production-grade Software as a Service platforms built for recurring revenue, reliability, and rapid product iteration. From MVP architecture to multi-tenant enterprise platforms, we handle cloud infrastructure, billing, APIs, and UX seamlessly.',
+    deliverables: [
+      'Multi-tenant SaaS architecture and relational database modeling',
+      'Role-based authentication, team workspaces, and access permissions',
+      'Subscription billing integration, tiered plans, and customer portals',
+      'Interactive analytics dashboards and real-time operational workflows',
+      'REST API engineering, webhook pipelines, and automated cloud deployment',
+    ],
+    skills: ['Multi-Tenant SaaS', 'Subscription Billing', 'Full-Stack Engineering', 'API Architecture'],
+    icon: 'saas',
+  },
+  {
+    id: 'svc-6',
+    slug: 'brand-design',
+    title: 'Brand Design',
+    shortDesc:
+      'Cohesive visual identity systems, logo marks, typography, and brand guidelines that give ambitious businesses unmistakable presence.',
+    fullDesc:
+      'Memorable brands create instant clarity and trust across every customer touchpoint. We craft complete visual identity systems—logo architecture, color palettes, typography hierarchies, and living brand guidelines—designed for web, product, and campaigns.',
+    deliverables: [
+      'Logo mark, wordmark, and responsive icon variations for digital & print',
+      'Strategic color system, typographic scale, and layout proportions',
+      'Comprehensive brand guidelines documentation and asset kits',
+      'UI design system tokens and reusable component styling foundations',
+      'Social media templates, pitch deck themes, and marketing collateral',
+    ],
+    skills: ['Visual Identity', 'Logo & Wordmark', 'Brand Guidelines', 'Design Systems'],
+    icon: 'palette',
   },
 ];
 
@@ -606,13 +647,15 @@ function mapProjectToRow(item: ProjectItem): Omit<ProjectRow, 'created_at'> {
 }
 
 function mapSkillRow(row: SkillRow): SkillServiceItem {
-  const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers']);
+  const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers', 'saas', 'palette']);
   const icon = validIcons.has(String(row.icon))
     ? (row.icon as SkillServiceItem['icon'])
     : 'layers';
+  const title = String(row.title || 'Service');
   return {
     id: String(row.id),
-    title: String(row.title || 'Service'),
+    slug: slugifyServiceTitle(title),
+    title,
     shortDesc: String(row.short_desc || ''),
     fullDesc: String(row.full_desc || row.short_desc || ''),
     deliverables: Array.isArray(row.deliverables) ? row.deliverables.map(String) : [],
@@ -620,6 +663,31 @@ function mapSkillRow(row: SkillRow): SkillServiceItem {
     icon,
     videoUrl: row.video_url ? String(row.video_url) : '',
   };
+}
+
+function getRemovedDefaultSkillIds(pagesContent?: Partial<BuiltInPagesContent> | null): string[] {
+  const raw = (pagesContent as (Partial<BuiltInPagesContent> & { removedDefaultSkillIds?: unknown }) | null | undefined)
+    ?.removedDefaultSkillIds;
+  return Array.isArray(raw) ? raw.map(String) : [];
+}
+
+function mergeDefaultNewServices(
+  rows: SkillServiceItem[],
+  pagesContent?: Partial<BuiltInPagesContent> | null
+): SkillServiceItem[] {
+  const removedIds = new Set(getRemovedDefaultSkillIds(pagesContent));
+  const merged = [...rows];
+  for (const def of DEFAULT_SKILLS) {
+    if (def.id !== 'svc-5' && def.id !== 'svc-6') continue;
+    if (removedIds.has(def.id)) continue;
+    const exists = merged.some(
+      (item) => item.id === def.id || getServiceSlug(item) === getServiceSlug(def)
+    );
+    if (!exists) {
+      merged.push(structuredClone(def));
+    }
+  }
+  return merged;
 }
 
 function mapSkillToRow(item: SkillServiceItem, sortOrder: number): Omit<SkillRow, 'created_at'> {
@@ -722,12 +790,13 @@ export const store = {
 
   async getBootstrap(): Promise<SiteBootstrapData> {
     const anon = getAnonSupabase();
-    const [settingsRow, projects, skills] = await Promise.all([
+    const [settingsRow, projects, rawSkills] = await Promise.all([
       fetchSiteSettingsRow(anon),
       this.listProjects(),
-      this.listSkills(),
+      this.listSkills(true),
     ]);
 
+    const skills = mergeDefaultNewServices(rawSkills, settingsRow?.pages_content);
     const rawBlogs = settingsRow?.blogs;
     const blogs =
       Array.isArray(rawBlogs) && rawBlogs.length > 0 ? rawBlogs : structuredClone(BLOG_POSTS);
@@ -995,15 +1064,18 @@ export const store = {
     return Array.isArray(data) && data.length > 0;
   },
 
-  async listSkills(): Promise<SkillServiceItem[]> {
+  async listSkills(skipSettingsMerge = false): Promise<SkillServiceItem[]> {
     const anon = getAnonSupabase();
     if (!anon) return structuredClone(DEFAULT_SKILLS);
 
-    const { data, error } = await anon
-      .from('skills_services')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true });
+    const [{ data, error }, settingsRow] = await Promise.all([
+      anon
+        .from('skills_services')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
+      skipSettingsMerge ? Promise.resolve(null) : fetchSiteSettingsRow(anon),
+    ]);
 
     if (error) {
       return structuredClone(DEFAULT_SKILLS);
@@ -1014,7 +1086,8 @@ export const store = {
       return structuredClone(DEFAULT_SKILLS);
     }
 
-    return rows.map(mapSkillRow);
+    const mapped = rows.map(mapSkillRow);
+    return skipSettingsMerge ? mapped : mergeDefaultNewServices(mapped, settingsRow?.pages_content);
   },
 
   async createSkill(input: Partial<SkillServiceItem>, token: string): Promise<SkillServiceItem> {
@@ -1025,14 +1098,16 @@ export const store = {
       .from('skills_services')
       .select('id', { count: 'exact', head: true });
 
-    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers']);
+    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers', 'saas', 'palette']);
     const icon = validIcons.has(String(input.icon))
       ? (input.icon as SkillServiceItem['icon'])
       : 'layers';
 
+    const title = String(input.title || 'New Service').trim().slice(0, 120);
     const item: SkillServiceItem = {
       id: `svc-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
-      title: String(input.title || 'New Service').trim().slice(0, 120),
+      slug: slugifyServiceTitle(title),
+      title,
       shortDesc: String(input.shortDesc || '').trim().slice(0, 400),
       fullDesc: String(input.fullDesc || input.shortDesc || '').trim().slice(0, 1200),
       deliverables: Array.isArray(input.deliverables)
@@ -1091,17 +1166,21 @@ export const store = {
     if (fetchError) {
       throw new Error(fetchError.message || 'Failed to read service from Supabase.');
     }
-    if (!existingRow) return null;
 
-    const existing = mapSkillRow(existingRow as SkillRow);
-    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers']);
+    const defaultFallback = DEFAULT_SKILLS.find((s) => s.id === id);
+    if (!existingRow && !defaultFallback) return null;
+
+    const existing = existingRow ? mapSkillRow(existingRow as SkillRow) : structuredClone(defaultFallback!);
+    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers', 'saas', 'palette']);
+    const nextTitle =
+      typeof input.title === 'string' && input.title.trim()
+        ? input.title.trim().slice(0, 120)
+        : existing.title;
 
     const updated: SkillServiceItem = {
       ...existing,
-      title:
-        typeof input.title === 'string' && input.title.trim()
-          ? input.title.trim().slice(0, 120)
-          : existing.title,
+      slug: slugifyServiceTitle(nextTitle),
+      title: nextTitle,
       shortDesc:
         typeof input.shortDesc === 'string' ? input.shortDesc.trim().slice(0, 400) : existing.shortDesc,
       fullDesc:
@@ -1119,13 +1198,12 @@ export const store = {
         input.videoUrl !== undefined ? sanitizeSafeUrl(input.videoUrl) : existing.videoUrl,
     };
 
-    const rowPayload = mapSkillToRow(updated, (existingRow as SkillRow).sort_order ?? 0);
-    let { data, error } = await client
-      .from('skills_services')
-      .update(rowPayload)
-      .eq('id', id)
-      .select()
-      .single();
+    const defaultSortOrder = Math.max(0, DEFAULT_SKILLS.findIndex((s) => s.id === id));
+    const sortOrder = existingRow ? ((existingRow as SkillRow).sort_order ?? 0) : defaultSortOrder;
+    const rowPayload = mapSkillToRow(updated, sortOrder);
+    let { data, error } = existingRow
+      ? await client.from('skills_services').update(rowPayload).eq('id', id).select().single()
+      : await client.from('skills_services').upsert(rowPayload, { onConflict: 'id' }).select().single();
 
     if (error && isMissingVideoUrlColumnError(error)) {
       if (updated.videoUrl) {
@@ -1134,12 +1212,13 @@ export const store = {
         );
       }
       const { video_url: _v, ...legacyPayload } = rowPayload;
-      const retry = await client
-        .from('skills_services')
-        .update(legacyPayload)
-        .eq('id', id)
-        .select()
-        .single();
+      const retry = existingRow
+        ? await client.from('skills_services').update(legacyPayload).eq('id', id).select().single()
+        : await client
+            .from('skills_services')
+            .upsert(legacyPayload, { onConflict: 'id' })
+            .select()
+            .single();
       data = retry.data;
       error = retry.error;
     }
@@ -1158,6 +1237,23 @@ export const store = {
     if (error) {
       throw new Error(error.message || 'Failed to delete service in Supabase.');
     }
+
+    if (id === 'svc-5' || id === 'svc-6') {
+      const settingsRow = await fetchSiteSettingsRow(client);
+      const removed = Array.from(new Set([...getRemovedDefaultSkillIds(settingsRow?.pages_content), id]));
+      const nextPages = {
+        ...(settingsRow?.pages_content || mergePagesContent(undefined)),
+        removedDefaultSkillIds: removed,
+      };
+      await client
+        .from('site_settings')
+        .upsert(
+          { id: 1, pages_content: nextPages, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+      return true;
+    }
+
     return Array.isArray(data) && data.length > 0;
   },
 
@@ -1298,10 +1394,16 @@ export const store = {
       },
     };
 
+    const removedDefaultSkillIds = getRemovedDefaultSkillIds(existingRow?.pages_content);
+    const payload =
+      removedDefaultSkillIds.length > 0
+        ? { ...updated, removedDefaultSkillIds }
+        : updated;
+
     const { error } = await client
       .from('site_settings')
       .upsert(
-        { id: 1, pages_content: updated, updated_at: new Date().toISOString() },
+        { id: 1, pages_content: payload, updated_at: new Date().toISOString() },
         { onConflict: 'id' }
       );
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Plus, Pencil, Trash2, X, Video } from 'lucide-react';
 import { ServiceIconKey, SkillServiceItem } from '../../types';
 import { siteApi } from '../../services/siteApi';
+import { getServiceSlug } from '../../utils/serviceSlug';
 import { VideoUploadField } from './VideoUploadField';
 
 interface AdminSkillsTabProps {
@@ -185,6 +186,8 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
                 <option value="trending">Growth / Trending</option>
                 <option value="video">Video / Creative</option>
                 <option value="code">Code / Engineering</option>
+                <option value="saas">SaaS / Cloud Platform</option>
+                <option value="palette">Brand / Design</option>
                 <option value="layers">Architecture / Layers</option>
               </select>
             </div>
@@ -283,6 +286,9 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
                     {svc.icon}
                   </span>
                   <h3 className="text-base font-bold text-[#171717]">{svc.title}</h3>
+                  <p className="text-[11px] font-mono text-[#626262] mt-0.5 break-all">
+                    /services/{getServiceSlug(svc)}
+                  </p>
                 </div>
 
                 {confirmDeleteId === svc.id ? (

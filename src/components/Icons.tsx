@@ -74,3 +74,21 @@ export const ShieldCheckIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) 
     <path d="m9 12 2 2 4-4" />
   </svg>
 );
+
+export const SaasIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect width="18" height="8" x="3" y="4" rx="2" />
+    <rect width="18" height="8" x="3" y="12" rx="2" />
+    <line x1="7" x2="7.01" y1="8" y2="8" />
+    <line x1="7" x2="7.01" y1="16" y2="16" />
+  </svg>
+);
+
+export const PaletteIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 19l7-7 3 3-7 7-3-3z" />
+    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+    <path d="M2 2l7.586 7.586" />
+    <circle cx="11" cy="11" r="2" />
+  </svg>
+);

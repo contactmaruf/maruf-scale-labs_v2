@@ -61,10 +61,11 @@ export interface ProjectItem {
   featured?: boolean;
 }
 
-export type ServiceIconKey = 'sparkles' | 'trending' | 'video' | 'code' | 'layers';
+export type ServiceIconKey = 'sparkles' | 'trending' | 'video' | 'code' | 'layers' | 'saas' | 'palette';
 
 export interface SkillServiceItem {
   id: string;
+  slug?: string;
   title: string;
   shortDesc: string;
   fullDesc: string;

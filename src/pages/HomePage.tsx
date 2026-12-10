@@ -7,11 +7,14 @@ import {
   VideoIcon,
   CodeIcon,
   LayersIcon,
+  SaasIcon,
+  PaletteIcon,
   ArrowRightIcon,
 } from '../components/Icons';
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
+import { getServiceSlug } from '../utils/serviceSlug';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute, serviceCategory?: string) => void;
@@ -27,6 +30,10 @@ function renderServiceIcon(icon: ServiceIconKey, className = 'w-6 h-6') {
       return <VideoIcon className={className} />;
     case 'code':
       return <CodeIcon className={className} />;
+    case 'saas':
+      return <SaasIcon className={className} />;
+    case 'palette':
+      return <PaletteIcon className={className} />;
     default:
       return <LayersIcon className={className} />;
   }
@@ -276,7 +283,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </button>
           </Reveal>
 
-          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StaggerGrid
+            className={`grid grid-cols-1 sm:grid-cols-2 ${
+              skills.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+            } gap-6`}
+          >
             {skills.map((service) => (
               <StaggerItem key={service.id} className="flex">
                 <div className="w-full bg-white border border-[#E7E7E7] rounded-2xl p-6 sm:p-7 shadow-xs hover:shadow-md hover:border-[#E50914] hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group">
@@ -297,10 +308,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                     )}
                   </div>
                   <button
-                    onClick={() => onNavigate('services')}
+                    onClick={() => onNavigate('services', getServiceSlug(service))}
                     className="mt-6 pt-4 border-t border-[#E7E7E7] flex items-center justify-between text-xs font-bold text-[#171717] group-hover:text-[#E50914] transition-colors cursor-pointer"
                   >
-                    <span>Learn more</span>
+                    <span>Explore service</span>
                     <ArrowRightIcon className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                 </div>

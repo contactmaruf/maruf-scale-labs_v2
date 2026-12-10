@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { PageRoute } from '../types';
 import { useSiteData } from '../context/SiteDataContext';
+import { getServiceSlug } from '../utils/serviceSlug';
 
 interface HeadAndTrackingManagerProps {
   currentPage: PageRoute;
   activeBlogSlug: string | null;
+  activeServiceSlug: string | null;
   activeCustomSlug: string | null;
 }
 
@@ -81,9 +83,10 @@ function appendParsedMarkup(htmlMarkup: string, target: HTMLElement) {
 export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
   currentPage,
   activeBlogSlug,
+  activeServiceSlug,
   activeCustomSlug,
 }) => {
-  const { profile, customPages, seo, tracking } = useSiteData();
+  const { profile, skills, customPages, seo, tracking } = useSiteData();
   const isAdmin = currentPage === 'admin';
 
   // 1. Sync dynamic SEO tags in <head>
@@ -99,6 +102,11 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
       return;
     }
 
+    const activeService =
+      currentPage === 'services' && activeServiceSlug
+        ? skills.find((s) => getServiceSlug(s) === activeServiceSlug || s.id === activeServiceSlug)
+        : undefined;
+
     const activeCustomPage =
       currentPage === 'custom' && activeCustomSlug
         ? customPages.find((p) => p.slug === activeCustomSlug)
@@ -107,7 +115,9 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     const routePrefixes: Record<Exclude<PageRoute, 'admin'>, string> = {
       home: seo.metaTitle || `${profile.brandName} — ${profile.headline}`,
       about: `About — ${profile.brandName}`,
-      services: `Services — ${profile.brandName}`,
+      services: activeService
+        ? `${activeService.title} — Services — ${profile.brandName}`
+        : `Services — ${profile.brandName}`,
       portfolio: `Portfolio — ${profile.brandName}`,
       blog: `Blog & Guides — ${profile.brandName}`,
       contact: `Contact — ${profile.brandName}`,
@@ -129,7 +139,10 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     upsertMeta(
       'name',
       'description',
-      activeCustomPage?.metaDescription || routeDescriptions[currentPage] || seo.metaDescription
+      activeService?.shortDesc ||
+        activeCustomPage?.metaDescription ||
+        routeDescriptions[currentPage] ||
+        seo.metaDescription
     );
     upsertMeta('name', 'keywords', seo.focusKeywords.join(', '));
 
@@ -138,11 +151,11 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     }`;
     upsertMeta('name', 'robots', robotsDirective);
 
-    upsertMeta('property', 'og:title', seo.ogTitle || seo.metaTitle || profile.brandName);
-    upsertMeta('property', 'og:description', seo.ogDescription || seo.metaDescription);
+    upsertMeta('property', 'og:title', activeService ? `${activeService.title} — ${profile.brandName}` : seo.ogTitle || seo.metaTitle || profile.brandName);
+    upsertMeta('property', 'og:description', activeService?.shortDesc || seo.ogDescription || seo.metaDescription);
     upsertMeta('property', 'og:image', seo.ogImage || '');
-    upsertMeta('name', 'twitter:title', seo.ogTitle || seo.metaTitle || profile.brandName);
-    upsertMeta('name', 'twitter:description', seo.ogDescription || seo.metaDescription);
+    upsertMeta('name', 'twitter:title', activeService ? `${activeService.title} — ${profile.brandName}` : seo.ogTitle || seo.metaTitle || profile.brandName);
+    upsertMeta('name', 'twitter:description', activeService?.shortDesc || seo.ogDescription || seo.metaDescription);
     if (seo.ogImage) {
       upsertMeta('name', 'twitter:image', seo.ogImage);
     }
@@ -151,6 +164,8 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     const fullCanonical = baseCanonical
       ? currentPage === 'home'
         ? baseCanonical
+        : currentPage === 'services' && activeService
+        ? `${baseCanonical}/services/${getServiceSlug(activeService)}`
         : currentPage === 'custom' && activeCustomSlug
         ? `${baseCanonical}/${activeCustomSlug}`
         : `${baseCanonical}/${currentPage}`
@@ -159,7 +174,7 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
 
     upsertMeta('name', 'google-site-verification', tracking.gscVerification);
     upsertMeta('name', 'msvalidate.01', tracking.bingVerification);
-  }, [currentPage, activeBlogSlug, activeCustomSlug, customPages, isAdmin, profile.brandName, profile.headline, seo, tracking.gscVerification, tracking.bingVerification]);
+  }, [currentPage, activeBlogSlug, activeServiceSlug, activeCustomSlug, skills, customPages, isAdmin, profile.brandName, profile.headline, seo, tracking.gscVerification, tracking.bingVerification]);
 
   // 2. Inject Third-Party Tracking & Analytics Scripts ONLY on Public Website (Never on /admin)
   useEffect(() => {

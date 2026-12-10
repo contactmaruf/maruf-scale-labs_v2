@@ -118,6 +118,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
 export const DEFAULT_SKILLS_LIST: SkillServiceItem[] = [
   {
     id: 'svc-1',
+    slug: 'ai-solutions-automation',
     title: 'AI Solutions & Automation',
     shortDesc: 'Streamline operations, automate repetitive workflows, and leverage smart model integration to scale output without increasing headcount.',
     fullDesc: 'We empower organizations to incorporate modern artificial intelligence into their day-to-day operations, eliminating manual friction points and maximizing knowledge worker productivity.',
@@ -133,6 +134,7 @@ export const DEFAULT_SKILLS_LIST: SkillServiceItem[] = [
   },
   {
     id: 'svc-2',
+    slug: 'digital-marketing-growth',
     title: 'Digital Marketing & Growth',
     shortDesc: 'Search engine visibility, targeted social media distribution, and data-backed creative testing to acquire qualified customer pipelines.',
     fullDesc: 'Data-guided multi-channel campaigns designed to amplify organic reach and systematically attract prospects ready to engage with your products and services.',
@@ -148,6 +150,7 @@ export const DEFAULT_SKILLS_LIST: SkillServiceItem[] = [
   },
   {
     id: 'svc-3',
+    slug: 'video-production-creative-content',
     title: 'Video Production & Creative Content',
     shortDesc: 'High-converting motion graphics, promotional spots, and creative assets designed to capture audience attention in crowded digital spaces.',
     fullDesc: 'Compelling motion design and branded video assets crafted to communicate complex corporate value propositions with clarity and emotional resonance.',
@@ -163,6 +166,7 @@ export const DEFAULT_SKILLS_LIST: SkillServiceItem[] = [
   },
   {
     id: 'svc-4',
+    slug: 'website-design-development',
     title: 'Website Design & Development',
     shortDesc: 'Fast, ultra-responsive corporate websites and landing pages engineered for intuitive user experiences, accessibility, and high conversion.',
     fullDesc: 'Clean-coded, accessible, lightning-fast web presences built on modern stacks that turn visitors into long-term commercial relationships.',
@@ -175,6 +179,38 @@ export const DEFAULT_SKILLS_LIST: SkillServiceItem[] = [
     ],
     skills: ['React & TypeScript', 'Tailwind CSS', 'UI/UX Systems', 'Core Web Vitals'],
     icon: 'code',
+  },
+  {
+    id: 'svc-5',
+    slug: 'software-as-a-service-saas',
+    title: 'Software as a Service (SaaS)',
+    shortDesc: 'End-to-end SaaS product engineering—multi-tenant architecture, authentication, subscription billing, and customer dashboards built to scale.',
+    fullDesc: 'We design and engineer production-grade Software as a Service platforms built for recurring revenue, reliability, and rapid product iteration. From MVP architecture to multi-tenant enterprise platforms, we handle cloud infrastructure, billing, APIs, and UX seamlessly.',
+    deliverables: [
+      'Multi-tenant SaaS architecture and relational database modeling',
+      'Role-based authentication, team workspaces, and access permissions',
+      'Subscription billing integration, tiered plans, and customer portals',
+      'Interactive analytics dashboards and real-time operational workflows',
+      'REST API engineering, webhook pipelines, and automated cloud deployment',
+    ],
+    skills: ['Multi-Tenant SaaS', 'Subscription Billing', 'Full-Stack Engineering', 'API Architecture'],
+    icon: 'saas',
+  },
+  {
+    id: 'svc-6',
+    slug: 'brand-design',
+    title: 'Brand Design',
+    shortDesc: 'Cohesive visual identity systems, logo marks, typography, and brand guidelines that give ambitious businesses unmistakable presence.',
+    fullDesc: 'Memorable brands create instant clarity and trust across every customer touchpoint. We craft complete visual identity systems—logo architecture, color palettes, typography hierarchies, and living brand guidelines—designed for web, product, and campaigns.',
+    deliverables: [
+      'Logo mark, wordmark, and responsive icon variations for digital & print',
+      'Strategic color system, typographic scale, and layout proportions',
+      'Comprehensive brand guidelines documentation and asset kits',
+      'UI design system tokens and reusable component styling foundations',
+      'Social media templates, pitch deck themes, and marketing collateral',
+    ],
+    skills: ['Visual Identity', 'Logo & Wordmark', 'Brand Guidelines', 'Design Systems'],
+    icon: 'palette',
   },
 ];
 

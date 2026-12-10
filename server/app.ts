@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import { store } from './store';
+import { getServiceSlug } from '../src/utils/serviceSlug';
 
 interface AuthenticatedRequest extends Request {
   adminEmail?: string;
@@ -481,10 +482,11 @@ export function createApiApp(): express.Express {
 
   // --- Dynamic SEO: sitemap.xml & robots.txt ---
   app.get('/sitemap.xml', async (req, res) => {
-    const [seo, blogs, customPages] = await Promise.all([
+    const [seo, blogs, customPages, skills] = await Promise.all([
       store.getSeo(),
       store.listBlogs(),
       store.listCustomPages(),
+      store.listSkills(),
     ]);
     const baseUrl = resolveBaseUrl(req, seo.canonicalUrl);
     const today = new Date().toISOString().split('T')[0];
@@ -500,15 +502,16 @@ export function createApiApp(): express.Express {
       '/terms-of-service',
       '/refund-policy',
     ];
+    const servicePaths = skills.map((s) => `/services/${getServiceSlug(s)}`);
     const customPaths = customPages.filter((p) => p.published).map((p) => `/${p.slug}`);
     const blogPaths = blogs.map((b) => `/blog/${b.slug}`);
-    const urls = [...corePaths, ...customPaths, ...blogPaths];
+    const urls = [...corePaths, ...servicePaths, ...customPaths, ...blogPaths];
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map(
         (route, idx) =>
           `  <url>\n    <loc>${escapeXml(`${baseUrl}${route === '/' ? '' : route}`)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${
-            idx === 0 ? '1.0' : idx < corePaths.length + customPaths.length ? '0.8' : '0.6'
+            idx === 0 ? '1.0' : idx < corePaths.length + servicePaths.length + customPaths.length ? '0.8' : '0.6'
           }</priority>\n  </url>`
       )
       .join('\n')}\n</urlset>`;

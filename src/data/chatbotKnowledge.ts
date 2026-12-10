@@ -1,12 +1,14 @@
 import { BlogPost, PageRoute, ProjectItem, SiteProfile, SkillServiceItem } from '../types';
 import { BLOG_POSTS } from './blogPosts';
 import { DEFAULT_PROFILE_DATA, DEFAULT_SKILLS_LIST, PORTFOLIO_PROJECTS } from './projects';
+import { getServiceSlug } from '../utils/serviceSlug';
 
 export interface WebsiteChatResponse {
   reply: string;
   ctaLabel: string;
   ctaPage: PageRoute;
   ctaService?: string;
+  serviceSlug?: string;
   whatsappNumber?: string;
 }
 
@@ -19,10 +21,10 @@ export interface ChatContextPayload {
 
 export const CHAT_QUICK_PROMPTS: string[] = [
   'What services do you offer?',
+  'Tell me about Software as a Service (SaaS)',
+  'Tell me about Brand Design',
   'Tell me about AI Solutions & Automation',
   'How does your project process work?',
-  'Show me your concept portfolio projects',
-  'What topics are on your blog?',
   'How can I contact you or get a quote?',
 ];
 
@@ -107,6 +109,7 @@ export function getWebsiteChatResponse(
       ctaLabel: `Discuss ${matchedSkill.title}`,
       ctaPage: 'contact',
       ctaService: matchedSkill.title,
+      serviceSlug: getServiceSlug(matchedSkill),
       whatsappNumber,
     };
   }
@@ -117,6 +120,8 @@ export function getWebsiteChatResponse(
     { id: 'digital-marketing', keywords: ['marketing', 'seo', 'growth', 'social', 'ads', 'advertising', 'campaign', 'funnel', 'attribution', 'organic'], phrases: ['digital marketing', 'marketing & growth', 'search engine optimization', 'social media marketing', 'content strategy', 'a/b testing'] },
     { id: 'video-creative', keywords: ['video', 'motion', 'graphics', 'creative', 'reels', 'shorts', 'promotional', 'explainer', 'animation', 'kinetic'], phrases: ['video production', 'creative content', 'motion graphics', 'social media video', 'brand explainer'] },
     { id: 'web-development', keywords: ['website', 'web', 'site', 'landing', 'ui', 'ux', 'prototype', 'redesign', 'responsive', 'speed', 'performance', 'develop'], phrases: ['website design', 'web development', 'design & development', 'landing page', 'corporate website', 'build a website', 'redesign our website'] },
+    { id: 'saas', keywords: ['saas', 'software', 'subscription', 'billing', 'tenant', 'workspace', 'portal', 'dashboard', 'mvp', 'platform'], phrases: ['software as a service', 'multi-tenant', 'saas platform', 'saas product', 'subscription billing'] },
+    { id: 'brand-design', keywords: ['brand', 'branding', 'logo', 'wordmark', 'identity', 'guidelines', 'typography', 'palette', 'collateral'], phrases: ['brand design', 'visual identity', 'brand guidelines', 'logo design', 'design system'] },
     { id: 'all-services', keywords: ['service', 'services', 'offer', 'capabilities', 'solutions', 'pillars', 'custom', 'hybrid', 'package'], phrases: ['what do you do', 'what services', 'your services', 'core pillars', 'combination of services'] },
     { id: 'workflow-process', keywords: ['process', 'workflow', 'steps', 'phases', 'methodology', 'discover', 'strategize', 'planning', 'production', 'review', 'delivery'], phrases: ['how do you work', 'project process', 'workflow timeline', 'how does it work', 'how you work'] },
     { id: 'about-values', keywords: ['about', 'company', 'mission', 'vision', 'values', 'who', 'maruf', 'principles', 'transparency', 'innovation', 'quality', 'collaboration'], phrases: ['who are you', 'about maruf', 'core values', 'our mission', 'our vision', 'why choose'] },
@@ -140,27 +145,34 @@ export function getWebsiteChatResponse(
     switch (bestId) {
       case 'greeting':
         return {
-          reply: `Hello! Welcome to ${profile.brandName}. I can answer questions using information from our website—including our ${skills.length} core services, our 5-phase workflow, About & Values, our ${projects.length} portfolio projects, our blog guides, and how to reach our team.`,
+          reply: `Hello! Welcome to ${profile.brandName}. I can answer questions using information from our website—including our ${skills.length} dedicated service pages, our 5-phase workflow, About & Values, our ${projects.length} portfolio projects, our blog guides, and how to reach our team.`,
           ctaLabel: 'Explore Our Services',
           ctaPage: 'services',
         };
       case 'ai-automation':
       case 'digital-marketing':
       case 'video-creative':
-      case 'web-development': {
-        const indexMap: Record<string, number> = {
-          'ai-automation': 0,
-          'digital-marketing': 1,
-          'video-creative': 2,
-          'web-development': 3,
+      case 'web-development':
+      case 'saas':
+      case 'brand-design': {
+        const matchRules: Record<string, { id: string; pattern: RegExp }> = {
+          'ai-automation': { id: 'svc-1', pattern: /ai|automation/i },
+          'digital-marketing': { id: 'svc-2', pattern: /marketing|seo|growth/i },
+          'video-creative': { id: 'svc-3', pattern: /video|motion|creative/i },
+          'web-development': { id: 'svc-4', pattern: /website|web design/i },
+          saas: { id: 'svc-5', pattern: /saas|software as a service/i },
+          'brand-design': { id: 'svc-6', pattern: /brand/i },
         };
-        const svc = skills[indexMap[bestId]] || skills[0];
+        const rule = matchRules[bestId];
+        const svc =
+          skills.find((s) => s.id === rule.id || rule.pattern.test(s.title)) || skills[0];
         if (svc) {
           return {
             reply: `${svc.title}: ${svc.fullDesc || svc.shortDesc} Message us on WhatsApp at ${whatsappNumber} to discuss this service or pricing.`,
             ctaLabel: `Discuss ${svc.title}`,
             ctaPage: 'contact',
             ctaService: svc.title,
+            serviceSlug: getServiceSlug(svc),
             whatsappNumber,
           };
         }
@@ -169,7 +181,7 @@ export function getWebsiteChatResponse(
       case 'all-services': {
         const names = skills.map((s, i) => `(${i + 1}) ${s.title}`).join(', ');
         return {
-          reply: `${profile.brandName} offers ${skills.length} core services: ${names}. We also assemble tailored hybrid scopes. For service details or pricing, reach us directly on WhatsApp at ${whatsappNumber}.`,
+          reply: `${profile.brandName} offers ${skills.length} core services—each with its own dedicated page under Services: ${names}. We also assemble tailored hybrid scopes. For service details or pricing, reach us directly on WhatsApp at ${whatsappNumber}.`,
           ctaLabel: 'Explore All Services',
           ctaPage: 'services',
           whatsappNumber,

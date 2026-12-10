@@ -25,6 +25,7 @@ import {
 } from '../data/projects';
 import { DEFAULT_PAGES_CONTENT } from '../data/defaultPagesContent';
 import { BLOG_POSTS } from '../data/blogPosts';
+import { getServiceSlug, slugifyServiceTitle } from '../utils/serviceSlug';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 const RESERVED_PAGE_SLUGS = new Set([
@@ -358,13 +359,15 @@ function mapProjectToRow(item: ProjectItem): Omit<ProjectRow, 'created_at'> {
 }
 
 function mapSkillRow(row: SkillRow): SkillServiceItem {
-  const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers']);
+  const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers', 'saas', 'palette']);
   const icon = validIcons.has(String(row.icon))
     ? (row.icon as SkillServiceItem['icon'])
     : 'layers';
+  const title = String(row.title || 'Service');
   return {
     id: String(row.id),
-    title: String(row.title || 'Service'),
+    slug: slugifyServiceTitle(title),
+    title,
     shortDesc: String(row.short_desc || ''),
     fullDesc: String(row.full_desc || row.short_desc || ''),
     deliverables: Array.isArray(row.deliverables) ? row.deliverables.map(String) : [],
@@ -372,6 +375,31 @@ function mapSkillRow(row: SkillRow): SkillServiceItem {
     icon,
     videoUrl: row.video_url ? String(row.video_url) : '',
   };
+}
+
+function getRemovedDefaultSkillIds(pagesContent?: Partial<BuiltInPagesContent> | null): string[] {
+  const raw = (pagesContent as (Partial<BuiltInPagesContent> & { removedDefaultSkillIds?: unknown }) | null | undefined)
+    ?.removedDefaultSkillIds;
+  return Array.isArray(raw) ? raw.map(String) : [];
+}
+
+function mergeDefaultNewServices(
+  rows: SkillServiceItem[],
+  pagesContent?: Partial<BuiltInPagesContent> | null
+): SkillServiceItem[] {
+  const removedIds = new Set(getRemovedDefaultSkillIds(pagesContent));
+  const merged = [...rows];
+  for (const def of DEFAULT_SKILLS_LIST) {
+    if (def.id !== 'svc-5' && def.id !== 'svc-6') continue;
+    if (removedIds.has(def.id)) continue;
+    const exists = merged.some(
+      (item) => item.id === def.id || getServiceSlug(item) === getServiceSlug(def)
+    );
+    if (!exists) {
+      merged.push(structuredClone(def));
+    }
+  }
+  return merged;
 }
 
 function mapSkillToRow(item: SkillServiceItem, sortOrder: number): Omit<SkillRow, 'created_at'> {
@@ -485,7 +513,7 @@ export const supabaseCms = {
     const skillRows = (skillsRes.data || []) as SkillRow[];
     const skills =
       !skillsRes.error && skillRows.length > 0
-        ? skillRows.map(mapSkillRow)
+        ? mergeDefaultNewServices(skillRows.map(mapSkillRow), settingsRow?.pages_content)
         : structuredClone(DEFAULT_SKILLS_LIST);
 
     const rawBlogs = settingsRow?.blogs;
@@ -727,14 +755,16 @@ export const supabaseCms = {
       .from('skills_services')
       .select('id', { count: 'exact', head: true });
 
-    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers']);
+    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers', 'saas', 'palette']);
     const icon = validIcons.has(String(input.icon))
       ? (input.icon as SkillServiceItem['icon'])
       : 'layers';
 
+    const title = String(input.title || 'New Service').trim().slice(0, 120);
     const item: SkillServiceItem = {
       id: `svc-${Date.now().toString(36)}-${shortRandomHex()}`,
-      title: String(input.title || 'New Service').trim().slice(0, 120),
+      slug: slugifyServiceTitle(title),
+      title,
       shortDesc: String(input.shortDesc || '').trim().slice(0, 400),
       fullDesc: String(input.fullDesc || input.shortDesc || '').trim().slice(0, 1200),
       deliverables: Array.isArray(input.deliverables)
@@ -781,19 +811,23 @@ export const supabaseCms = {
     if (fetchError) {
       throw new Error(fetchError.message || 'Failed to read service from Supabase.');
     }
-    if (!existingRow) {
+
+    const defaultFallback = DEFAULT_SKILLS_LIST.find((s) => s.id === id);
+    if (!existingRow && !defaultFallback) {
       throw new Error('Service not found.');
     }
 
-    const existing = mapSkillRow(existingRow as SkillRow);
-    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers']);
+    const existing = existingRow ? mapSkillRow(existingRow as SkillRow) : structuredClone(defaultFallback!);
+    const validIcons = new Set(['sparkles', 'trending', 'video', 'code', 'layers', 'saas', 'palette']);
+    const nextTitle =
+      typeof input.title === 'string' && input.title.trim()
+        ? input.title.trim().slice(0, 120)
+        : existing.title;
 
     const updated: SkillServiceItem = {
       ...existing,
-      title:
-        typeof input.title === 'string' && input.title.trim()
-          ? input.title.trim().slice(0, 120)
-          : existing.title,
+      slug: slugifyServiceTitle(nextTitle),
+      title: nextTitle,
       shortDesc:
         typeof input.shortDesc === 'string' ? input.shortDesc.trim().slice(0, 400) : existing.shortDesc,
       fullDesc:
@@ -811,13 +845,12 @@ export const supabaseCms = {
         input.videoUrl !== undefined ? sanitizeSafeUrl(input.videoUrl) : existing.videoUrl,
     };
 
-    const rowPayload = mapSkillToRow(updated, (existingRow as SkillRow).sort_order ?? 0);
-    let { data, error } = await client
-      .from('skills_services')
-      .update(rowPayload)
-      .eq('id', id)
-      .select()
-      .single();
+    const defaultSortOrder = Math.max(0, DEFAULT_SKILLS_LIST.findIndex((s) => s.id === id));
+    const sortOrder = existingRow ? ((existingRow as SkillRow).sort_order ?? 0) : defaultSortOrder;
+    const rowPayload = mapSkillToRow(updated, sortOrder);
+    let { data, error } = existingRow
+      ? await client.from('skills_services').update(rowPayload).eq('id', id).select().single()
+      : await client.from('skills_services').upsert(rowPayload, { onConflict: 'id' }).select().single();
 
     if (error && isMissingVideoUrlColumnError(error)) {
       if (updated.videoUrl) {
@@ -826,12 +859,13 @@ export const supabaseCms = {
         );
       }
       const { video_url: _v, ...legacyPayload } = rowPayload;
-      const retry = await client
-        .from('skills_services')
-        .update(legacyPayload)
-        .eq('id', id)
-        .select()
-        .single();
+      const retry = existingRow
+        ? await client.from('skills_services').update(legacyPayload).eq('id', id).select().single()
+        : await client
+            .from('skills_services')
+            .upsert(legacyPayload, { onConflict: 'id' })
+            .select()
+            .single();
       data = retry.data;
       error = retry.error;
     }
@@ -850,6 +884,22 @@ export const supabaseCms = {
     if (error) {
       throw new Error(error.message || 'Failed to delete service in Supabase.');
     }
+
+    if (id === 'svc-5' || id === 'svc-6') {
+      const settingsRow = await fetchSiteSettingsRow(client);
+      const removed = Array.from(new Set([...getRemovedDefaultSkillIds(settingsRow?.pages_content), id]));
+      const nextPages = {
+        ...(settingsRow?.pages_content || mergePagesContent(undefined)),
+        removedDefaultSkillIds: removed,
+      };
+      await client
+        .from('site_settings')
+        .upsert(
+          { id: 1, pages_content: nextPages, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+    }
+
     return { ok: true };
   },
 
@@ -982,10 +1032,16 @@ export const supabaseCms = {
       },
     };
 
+    const removedDefaultSkillIds = getRemovedDefaultSkillIds(existingRow?.pages_content);
+    const payload =
+      removedDefaultSkillIds.length > 0
+        ? { ...updated, removedDefaultSkillIds }
+        : updated;
+
     const { error } = await client
       .from('site_settings')
       .upsert(
-        { id: 1, pages_content: updated, updated_at: new Date().toISOString() },
+        { id: 1, pages_content: payload, updated_at: new Date().toISOString() },
         { onConflict: 'id' }
       );
 

@@ -34,6 +34,7 @@ const VALID_ROUTES: PageRoute[] = [
 interface ParsedRoute {
   page: PageRoute;
   blogSlug: string | null;
+  serviceSlug: string | null;
   customSlug: string | null;
 }
 
@@ -42,20 +43,25 @@ const normalizeSegment = (raw: string): string =>
 
 const parseSegments = (normalized: string): ParsedRoute => {
   if (normalized === '' || normalized === 'home') {
-    return { page: 'home', blogSlug: null, customSlug: null };
+    return { page: 'home', blogSlug: null, serviceSlug: null, customSlug: null };
   }
 
   const [head, ...rest] = normalized.split('/');
   if (head === 'blog') {
     const slug = rest.length > 0 ? rest.join('/') : null;
-    return { page: 'blog', blogSlug: slug || null, customSlug: null };
+    return { page: 'blog', blogSlug: slug || null, serviceSlug: null, customSlug: null };
+  }
+
+  if (head === 'services') {
+    const slug = rest.length > 0 ? rest.join('/') : null;
+    return { page: 'services', blogSlug: null, serviceSlug: slug || null, customSlug: null };
   }
 
   if (head !== 'custom' && VALID_ROUTES.includes(head as PageRoute)) {
-    return { page: head as PageRoute, blogSlug: null, customSlug: null };
+    return { page: head as PageRoute, blogSlug: null, serviceSlug: null, customSlug: null };
   }
 
-  return { page: 'custom', blogSlug: null, customSlug: head };
+  return { page: 'custom', blogSlug: null, serviceSlug: null, customSlug: head };
 };
 
 const buildPath = (page: PageRoute, optionOrSlug?: string): string => {
@@ -63,6 +69,10 @@ const buildPath = (page: PageRoute, optionOrSlug?: string): string => {
   if (page === 'blog') {
     const slug = normalizeSegment(optionOrSlug || '');
     return slug ? `/blog/${slug}` : '/blog';
+  }
+  if (page === 'services') {
+    const slug = normalizeSegment(optionOrSlug || '');
+    return slug ? `/services/${slug}` : '/services';
   }
   if (page === 'custom') {
     const slug = normalizeSegment(optionOrSlug || '');
@@ -82,7 +92,7 @@ const resolveRouteFromLocation = (): ParsedRoute => {
 
   const rawPath = window.location.pathname;
   if (rawPath === '/' || rawPath === '') {
-    return { page: 'home', blogSlug: null, customSlug: null };
+    return { page: 'home', blogSlug: null, serviceSlug: null, customSlug: null };
   }
 
   return parseSegments(normalizeSegment(rawPath));
@@ -92,6 +102,7 @@ export const App: React.FC = () => {
   const initial = resolveRouteFromLocation();
   const [currentPage, setCurrentPage] = useState<PageRoute>(initial.page);
   const [activeBlogSlug, setActiveBlogSlug] = useState<string | null>(initial.blogSlug);
+  const [activeServiceSlug, setActiveServiceSlug] = useState<string | null>(initial.serviceSlug);
   const [activeCustomSlug, setActiveCustomSlug] = useState<string | null>(initial.customSlug);
   const [selectedServiceForContact, setSelectedServiceForContact] = useState<string | undefined>(
     undefined
@@ -103,7 +114,7 @@ export const App: React.FC = () => {
       const resolved = resolveRouteFromLocation();
       const cleanPath = buildPath(
         resolved.page,
-        resolved.blogSlug || resolved.customSlug || undefined
+        resolved.blogSlug || resolved.serviceSlug || resolved.customSlug || undefined
       );
       window.history.replaceState(null, '', cleanPath);
     }
@@ -125,7 +136,19 @@ export const App: React.FC = () => {
       setCurrentPage('custom');
       setActiveCustomSlug(slug);
       setActiveBlogSlug(null);
+      setActiveServiceSlug(null);
       pushCleanPath(`/${slug}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (page === 'services') {
+      const slug = normalizeSegment(optionOrSlug || '');
+      setCurrentPage('services');
+      setActiveServiceSlug(slug || null);
+      setActiveBlogSlug(null);
+      setActiveCustomSlug(null);
+      pushCleanPath(buildPath('services', slug || undefined));
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -137,6 +160,7 @@ export const App: React.FC = () => {
     const nextPage: PageRoute = VALID_ROUTES.includes(page) ? page : 'home';
     setCurrentPage(nextPage);
     setActiveBlogSlug(null);
+    setActiveServiceSlug(null);
     setActiveCustomSlug(null);
     pushCleanPath(buildPath(nextPage));
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -145,6 +169,7 @@ export const App: React.FC = () => {
   const selectBlogPost = (slug: string | null) => {
     setCurrentPage('blog');
     setActiveBlogSlug(slug);
+    setActiveServiceSlug(null);
     setActiveCustomSlug(null);
     pushCleanPath(buildPath('blog', slug || undefined));
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -155,6 +180,7 @@ export const App: React.FC = () => {
       const resolved = resolveRouteFromLocation();
       setCurrentPage((prev) => (prev === resolved.page ? prev : resolved.page));
       setActiveBlogSlug((prev) => (prev === resolved.blogSlug ? prev : resolved.blogSlug));
+      setActiveServiceSlug((prev) => (prev === resolved.serviceSlug ? prev : resolved.serviceSlug));
       setActiveCustomSlug((prev) => (prev === resolved.customSlug ? prev : resolved.customSlug));
     };
 
@@ -171,7 +197,7 @@ export const App: React.FC = () => {
       case 'about':
         return <AboutPage onNavigate={navigateTo} />;
       case 'services':
-        return <ServicesPage onNavigate={navigateTo} />;
+        return <ServicesPage onNavigate={navigateTo} activeSlug={activeServiceSlug} />;
       case 'portfolio':
         return <PortfolioPage onNavigate={navigateTo} />;
       case 'blog':
@@ -210,6 +236,7 @@ export const App: React.FC = () => {
         <HeadAndTrackingManager
           currentPage={currentPage}
           activeBlogSlug={activeBlogSlug}
+          activeServiceSlug={activeServiceSlug}
           activeCustomSlug={activeCustomSlug}
         />
 
@@ -222,6 +249,7 @@ export const App: React.FC = () => {
             <CustomCursor />
             <Navbar
               currentPage={currentPage}
+              activeServiceSlug={activeServiceSlug}
               activeCustomSlug={activeCustomSlug}
               onNavigate={navigateTo}
             />
@@ -229,7 +257,7 @@ export const App: React.FC = () => {
             <main className="flex-grow">
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={`${currentPage}-${activeBlogSlug || activeCustomSlug || 'index'}`}
+                  key={`${currentPage}-${activeBlogSlug || activeServiceSlug || activeCustomSlug || 'index'}`}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
