@@ -75,6 +75,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   const [activeTab, setActiveTab] = useState<AdminTabKey>('overview');
   const [tabHistory, setTabHistory] = useState<AdminTabKey[]>([]);
+  const [pendingServiceSubPageSlug, setPendingServiceSubPageSlug] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(null);
@@ -492,10 +493,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             <AdminPagesTab
               pagesContent={pagesContent}
               customPages={customPages}
+              skills={skills}
+              initialServiceSubPageSlug={pendingServiceSubPageSlug}
               token={adminToken}
               onPagesContentUpdated={(updated) => setPagesContent(updated)}
               onCustomPagesUpdated={(updated) => setCustomPages(updated)}
               onPreviewRoute={(page, slug) => onNavigate(page, slug)}
+              onClearInitialServiceSubPage={() => setPendingServiceSubPageSlug(null)}
+              onManageSkills={() => handleTabSelect('skills')}
               onNotify={showToast}
             />
           )}
@@ -523,8 +528,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           {activeTab === 'skills' && (
             <AdminSkillsTab
               skills={skills}
+              pagesContent={pagesContent}
               token={adminToken}
               onUpdated={(updated) => setSkills(updated)}
+              onManageSubPage={(slug) => {
+                setPendingServiceSubPageSlug(slug);
+                handleTabSelect('pages');
+              }}
               onNotify={showToast}
             />
           )}

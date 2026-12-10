@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   ArrowUp,
@@ -11,29 +11,38 @@ import {
   Pencil,
   Save,
   LayoutTemplate,
+  Layers,
 } from 'lucide-react';
 import {
   BuiltInPagesContent,
   CustomPage,
   CustomPageSection,
   PageRoute,
+  SkillServiceItem,
   StepCardItem,
   TextCardItem,
 } from '../../types';
 import { siteApi } from '../../services/siteApi';
+import { getServiceSlug } from '../../utils/serviceSlug';
+import { getServiceSubPageDetail } from '../../data/servicePageDetails';
 import { VideoUploadField } from './VideoUploadField';
+import { AdminServiceSubPageEditor } from './AdminServiceSubPageEditor';
 
 interface AdminPagesTabProps {
   pagesContent: BuiltInPagesContent;
   customPages: CustomPage[];
+  skills: SkillServiceItem[];
+  initialServiceSubPageSlug?: string | null;
   token: string;
   onPagesContentUpdated: (updated: BuiltInPagesContent) => void;
   onCustomPagesUpdated: (updated: CustomPage[]) => void;
   onPreviewRoute: (page: PageRoute, slug?: string) => void;
+  onClearInitialServiceSubPage?: () => void;
+  onManageSkills?: () => void;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
-type BuiltInPageKey = keyof BuiltInPagesContent;
+type BuiltInPageKey = Exclude<keyof BuiltInPagesContent, 'serviceDetails'>;
 
 interface BuiltInPageMeta {
   key: BuiltInPageKey;
@@ -132,15 +141,32 @@ const EMPTY_CUSTOM_PAGE: Omit<CustomPage, 'id' | 'updatedAt'> = {
 export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
   pagesContent,
   customPages,
+  skills,
+  initialServiceSubPageSlug,
   token,
   onPagesContentUpdated,
   onCustomPagesUpdated,
   onPreviewRoute,
+  onClearInitialServiceSubPage,
+  onManageSkills,
   onNotify,
 }) => {
   const [editingBuiltIn, setEditingBuiltIn] = useState<BuiltInPageKey | null>(null);
   const [builtInDraft, setBuiltInDraft] = useState<BuiltInPagesContent>(pagesContent);
   const [isSavingBuiltIn, setIsSavingBuiltIn] = useState(false);
+
+  const [editingServiceSlug, setEditingServiceSlug] = useState<string | null>(
+    initialServiceSubPageSlug || null
+  );
+
+  useEffect(() => {
+    if (initialServiceSubPageSlug) {
+      setEditingServiceSlug(initialServiceSubPageSlug);
+      setEditingBuiltIn(null);
+      setEditingCustomId(null);
+      onClearInitialServiceSubPage?.();
+    }
+  }, [initialServiceSubPageSlug, onClearInitialServiceSubPage]);
 
   const [editingCustomId, setEditingCustomId] = useState<string | 'new' | null>(null);
   const [customDraft, setCustomDraft] = useState<Omit<CustomPage, 'id' | 'updatedAt'>>(
@@ -154,6 +180,13 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
     setBuiltInDraft(structuredClone(pagesContent));
     setEditingBuiltIn(key);
     setEditingCustomId(null);
+    setEditingServiceSlug(null);
+  };
+
+  const openServiceSubPageEditor = (slug: string) => {
+    setEditingServiceSlug(slug);
+    setEditingBuiltIn(null);
+    setEditingCustomId(null);
   };
 
   const openCustomCreate = () => {
@@ -161,6 +194,7 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
     setSlugTouched(false);
     setEditingCustomId('new');
     setEditingBuiltIn(null);
+    setEditingServiceSlug(null);
   };
 
   const openCustomEdit = (page: CustomPage) => {
@@ -296,6 +330,26 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
       sections: prev.sections.filter((_, i) => i !== idx),
     }));
   };
+
+  // --- View Mode: Service Sub-Page Editor (/services/:slug) ---
+  if (editingServiceSlug) {
+    const targetService = skills.find(
+      (s) => getServiceSlug(s) === editingServiceSlug || s.id === editingServiceSlug
+    );
+    if (targetService) {
+      return (
+        <AdminServiceSubPageEditor
+          service={targetService}
+          pagesContent={pagesContent}
+          token={token}
+          onPagesContentUpdated={onPagesContentUpdated}
+          onPreviewRoute={onPreviewRoute}
+          onNotify={onNotify}
+          onBack={() => setEditingServiceSlug(null)}
+        />
+      );
+    }
+  }
 
   // --- View Mode 2: Built-In Page Content Editor ---
   if (editingBuiltIn) {
@@ -2072,6 +2126,78 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
             ))}
           </div>
         )}
+      </div>
+
+      {/* Dedicated Service Sub-Pages (/services/*) */}
+      <div className="bg-white border border-[#E7E7E7] rounded-xl overflow-hidden">
+        <div className="p-5 border-b border-[#E7E7E7] bg-[#F8F9FB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-[#171717] flex items-center gap-2">
+              <Layers className="w-4 h-4 text-[#E50914]" />
+              <span>Service Sub-Pages ({skills.length})</span>
+            </h2>
+            <p className="text-xs text-[#626262] mt-0.5">
+              Dedicated /services/* pages. Open any page below to add new priced services, edit packages, or update FAQs—all synced directly to Supabase.
+            </p>
+          </div>
+          {onManageSkills && (
+            <button
+              type="button"
+              onClick={onManageSkills}
+              className="btn-brand-primary inline-flex items-center justify-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Service Page</span>
+            </button>
+          )}
+        </div>
+
+        <div className="divide-y divide-[#E7E7E7]">
+          {skills.map((svc) => {
+            const slug = getServiceSlug(svc);
+            const detail = getServiceSubPageDetail(svc, pagesContent.serviceDetails);
+            const offeringsCount = detail.offerings?.length || 0;
+
+            return (
+              <div
+                key={svc.id}
+                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8F9FB]/70 transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-[#171717]">{svc.title}</span>
+                    <span className="text-[11px] font-mono text-[#626262] bg-[#F8F9FB] border border-[#E7E7E7] px-2 py-0.5 rounded">
+                      /services/{slug}
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-[#E50914] bg-red-50 border border-red-100 px-2 py-0.5 rounded tabular-nums">
+                      {offeringsCount} {offeringsCount === 1 ? 'service' : 'services'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#626262] mt-1 truncate">{svc.shortDesc}</p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onPreviewRoute('services', slug)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E7E7E7] bg-white text-xs font-semibold text-[#171717] hover:border-[#E50914] cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openServiceSubPageEditor(slug)}
+                    className="btn-brand-dark inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#171717] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Manage &amp; Add Services</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Core Website Pages Content Directory */}

@@ -1,4 +1,12 @@
-import { BlogPost, PageRoute, ProjectItem, SiteProfile, SkillServiceItem } from '../types';
+import {
+  BlogPost,
+  BuiltInPagesContent,
+  PageRoute,
+  ProjectItem,
+  ServiceSubPageDetail,
+  SiteProfile,
+  SkillServiceItem,
+} from '../types';
 import { BLOG_POSTS } from './blogPosts';
 import { DEFAULT_PROFILE_DATA, DEFAULT_SKILLS_LIST, PORTFOLIO_PROJECTS } from './projects';
 import { getServiceSlug } from '../utils/serviceSlug';
@@ -18,6 +26,7 @@ export interface ChatContextPayload {
   projects?: ProjectItem[];
   skills?: SkillServiceItem[];
   blogs?: BlogPost[];
+  pagesContent?: BuiltInPagesContent;
 }
 
 export const CHAT_QUICK_PROMPTS: string[] = [
@@ -196,10 +205,11 @@ function formatOfferingReply(
 
 function formatServiceWithOfferingsReply(
   svc: SkillServiceItem,
-  whatsappNumber: string
+  whatsappNumber: string,
+  serviceDetailsMap?: Record<string, ServiceSubPageDetail>
 ): WebsiteChatResponse {
   const slug = getServiceSlug(svc);
-  const detail = getServiceSubPageDetail(svc);
+  const detail = getServiceSubPageDetail(svc, serviceDetailsMap);
   const offerings = detail.offerings || [];
 
   if (offerings.length > 0) {
@@ -259,7 +269,7 @@ export function getWebsiteChatResponse(
   } | null = null;
 
   for (const svc of skills) {
-    const detail = getServiceSubPageDetail(svc);
+    const detail = getServiceSubPageDetail(svc, ctx.pagesContent?.serviceDetails);
     const offerings = detail.offerings || [];
     for (const offering of offerings) {
       const hint = OFFERING_MATCH_HINTS[offering.id] || { keywords: [], phrases: [] };
@@ -291,7 +301,11 @@ export function getWebsiteChatResponse(
   );
 
   if (matchedSkill) {
-    return formatServiceWithOfferingsReply(matchedSkill, whatsappNumber);
+    return formatServiceWithOfferingsReply(
+      matchedSkill,
+      whatsappNumber,
+      ctx.pagesContent?.serviceDetails
+    );
   }
 
   // 3. Score top-level intents and service categories
@@ -405,14 +419,19 @@ export function getWebsiteChatResponse(
         const svc =
           skills.find((s) => s.id === rule.id || rule.pattern.test(s.title)) || skills[0];
         if (svc) {
-          return formatServiceWithOfferingsReply(svc, whatsappNumber);
+          return formatServiceWithOfferingsReply(
+            svc,
+            whatsappNumber,
+            ctx.pagesContent?.serviceDetails
+          );
         }
         break;
       }
       case 'all-services': {
         const summaryLines = skills
           .map((s, i) => {
-            const offerings = getServiceSubPageDetail(s).offerings || [];
+            const offerings =
+              getServiceSubPageDetail(s, ctx.pagesContent?.serviceDetails).offerings || [];
             const highlight =
               offerings.length > 0
                 ? `: ${offerings.map((o) => `${o.title} (${o.priceRange})`).join(', ')}`

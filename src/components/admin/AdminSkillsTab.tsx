@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Plus, Pencil, Trash2, X, Video } from 'lucide-react';
-import { ServiceIconKey, SkillServiceItem } from '../../types';
+import { ArrowLeft, ArrowRight, Plus, Pencil, Trash2, X, Video } from 'lucide-react';
+import { BuiltInPagesContent, ServiceIconKey, SkillServiceItem } from '../../types';
 import { siteApi } from '../../services/siteApi';
 import { getServiceSlug } from '../../utils/serviceSlug';
+import { getServiceSubPageDetail } from '../../data/servicePageDetails';
 import { VideoUploadField } from './VideoUploadField';
 
 interface AdminSkillsTabProps {
   skills: SkillServiceItem[];
+  pagesContent?: BuiltInPagesContent;
   token: string;
   onUpdated: (skills: SkillServiceItem[]) => void;
+  onManageSubPage?: (slug: string) => void;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
@@ -34,8 +37,10 @@ const EMPTY_FORM: SkillFormState = {
 
 export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
   skills,
+  pagesContent,
   token,
   onUpdated,
+  onManageSubPage,
   onNotify,
 }) => {
   const [editingId, setEditingId] = useState<string | 'new' | null>(null);
@@ -342,12 +347,27 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
               )}
             </div>
 
-            <div className="pt-3 border-t border-[#E7E7E7] text-[11px] text-[#626262] font-mono tabular-nums flex items-center justify-between gap-2">
-              <span>{svc.deliverables.length} deliverables listed</span>
-              {svc.videoUrl && (
-                <span className="inline-flex items-center gap-1 text-[#E50914] font-semibold">
-                  <Video className="w-3 h-3" /> Video
+            <div className="pt-3 border-t border-[#E7E7E7] text-[11px] text-[#626262] font-mono tabular-nums flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <span>
+                  {(getServiceSubPageDetail(svc, pagesContent?.serviceDetails).offerings || []).length}{' '}
+                  services on page
                 </span>
+                {svc.videoUrl && (
+                  <span className="inline-flex items-center gap-1 text-[#E50914] font-semibold">
+                    <Video className="w-3 h-3" /> Video
+                  </span>
+                )}
+              </div>
+              {onManageSubPage && (
+                <button
+                  type="button"
+                  onClick={() => onManageSubPage(getServiceSlug(svc))}
+                  className="font-sans inline-flex items-center gap-1 text-xs font-bold text-[#E50914] hover:text-[#C6000D] cursor-pointer"
+                >
+                  <span>Manage Sub-Page &amp; Services</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               )}
             </div>
           </div>

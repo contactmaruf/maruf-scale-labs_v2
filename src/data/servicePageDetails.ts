@@ -1,39 +1,15 @@
-import { SkillServiceItem } from '../types';
+import {
+  ServiceFaqItem,
+  ServiceOfferingItem,
+  ServiceProcessStep,
+  ServiceSubPageDetail,
+  SkillServiceItem,
+} from '../types';
 import { getServiceSlug } from '../utils/serviceSlug';
 
-export interface ServiceProcessStep {
-  step: string;
-  title: string;
-  desc: string;
-}
+export type { ServiceFaqItem, ServiceOfferingItem, ServiceProcessStep, ServiceSubPageDetail };
 
-export interface ServiceFaqItem {
-  question: string;
-  answer: string;
-}
-
-export interface ServiceOfferingItem {
-  id: string;
-  title: string;
-  priceRange: string;
-  pricePlaceholder: string;
-  briefDesc: string;
-  includedServices?: string[];
-  priceNote?: string;
-}
-
-export interface ServiceSubPageDetail {
-  eyebrow: string;
-  overviewHeading: string;
-  overviewParagraphs: string[];
-  offerings?: ServiceOfferingItem[];
-  idealFor: string[];
-  outcomes: string[];
-  processSteps: ServiceProcessStep[];
-  faqs: ServiceFaqItem[];
-}
-
-const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
+export const DEFAULT_SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
   'ai-solutions-automation': {
     eyebrow: 'AI Engineering & Workflow Automation',
     overviewHeading: 'Eliminate Manual Bottlenecks With Reliable AI Systems',
@@ -702,22 +678,20 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
   },
 };
 
-export function getServiceSubPageDetail(service: SkillServiceItem): ServiceSubPageDetail {
-  const slug = getServiceSlug(service);
-  if (SERVICE_DETAIL_MAP[slug]) {
-    return SERVICE_DETAIL_MAP[slug];
-  }
-
-  // Graceful editorial fallback for custom services created via Admin
+export function buildFallbackServiceDetail(
+  serviceTitle: string,
+  description?: string
+): ServiceSubPageDetail {
   return {
     eyebrow: 'Specialized Service Capabilities',
-    overviewHeading: `How We Deliver ${service.title}`,
+    overviewHeading: `How We Deliver ${serviceTitle}`,
     overviewParagraphs: [
-      service.fullDesc || service.shortDesc,
+      description || '',
       'Every engagement starts with clear technical scoping, milestone transparency, and direct collaboration tailored to your team goals and timeline.',
     ].filter(Boolean),
+    offerings: [],
     idealFor: [
-      `Teams seeking dedicated execution in ${service.title}`,
+      `Teams seeking dedicated execution in ${serviceTitle}`,
       'Businesses prioritizing measurable quality, speed, and long-term maintainability',
     ],
     outcomes: [
@@ -743,7 +717,7 @@ export function getServiceSubPageDetail(service: SkillServiceItem): ServiceSubPa
     ],
     faqs: [
       {
-        question: `How do we get started with ${service.title}?`,
+        question: `How do we get started with ${serviceTitle}?`,
         answer:
           'Share your goals and timeline via our Contact inquiry form, and our team will prepare a tailored scope and milestone roadmap.',
       },
@@ -754,4 +728,125 @@ export function getServiceSubPageDetail(service: SkillServiceItem): ServiceSubPa
       },
     ],
   };
+}
+
+function sanitizeOffering(raw: unknown, idx: number): ServiceOfferingItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<ServiceOfferingItem>;
+  const title = String(o.title || '').trim().slice(0, 160);
+  if (!title) return null;
+
+  const priceRange = String(o.priceRange || '').trim().slice(0, 120) || 'Custom quote';
+  const pricePlaceholder = String(o.pricePlaceholder || '').trim().slice(0, 60) || 'e.g. $150';
+  const briefDesc = String(o.briefDesc || '').trim().slice(0, 1500);
+  const includedServices = Array.isArray(o.includedServices)
+    ? o.includedServices.map((item) => String(item || '').trim().slice(0, 240)).filter(Boolean).slice(0, 20)
+    : [];
+  const priceNote = typeof o.priceNote === 'string' && o.priceNote.trim()
+    ? o.priceNote.trim().slice(0, 300)
+    : undefined;
+
+  return {
+    id:
+      typeof o.id === 'string' && o.id.trim()
+        ? o.id.trim().slice(0, 80)
+        : `pkg-${Date.now().toString(36)}-${idx}`,
+    title,
+    priceRange,
+    pricePlaceholder,
+    briefDesc,
+    includedServices,
+    ...(priceNote ? { priceNote } : {}),
+  };
+}
+
+function sanitizeSingleServiceDetail(
+  raw: unknown,
+  fallback?: ServiceSubPageDetail
+): ServiceSubPageDetail {
+  const base = fallback ? structuredClone(fallback) : buildFallbackServiceDetail('Service');
+  if (!raw || typeof raw !== 'object') return base;
+  const d = raw as Partial<ServiceSubPageDetail>;
+
+  const sanitizeStrList = (val: unknown, fb: string[], maxLen = 400): string[] =>
+    Array.isArray(val)
+      ? val.map((item) => String(item || '').trim().slice(0, maxLen)).filter(Boolean).slice(0, 20)
+      : fb;
+
+  const processSteps: ServiceProcessStep[] = Array.isArray(d.processSteps)
+    ? d.processSteps
+        .slice(0, 10)
+        .map((stepItem, idx) => ({
+          step: String((stepItem as Partial<ServiceProcessStep>)?.step || String(idx + 1).padStart(2, '0'))
+            .trim()
+            .slice(0, 20),
+          title: String((stepItem as Partial<ServiceProcessStep>)?.title || '').trim().slice(0, 120),
+          desc: String((stepItem as Partial<ServiceProcessStep>)?.desc || '').trim().slice(0, 500),
+        }))
+        .filter((s) => s.title || s.desc)
+    : base.processSteps;
+
+  const faqs: ServiceFaqItem[] = Array.isArray(d.faqs)
+    ? d.faqs
+        .slice(0, 15)
+        .map((faqItem) => ({
+          question: String((faqItem as Partial<ServiceFaqItem>)?.question || '').trim().slice(0, 240),
+          answer: String((faqItem as Partial<ServiceFaqItem>)?.answer || '').trim().slice(0, 1000),
+        }))
+        .filter((f) => f.question || f.answer)
+    : base.faqs;
+
+  const offerings: ServiceOfferingItem[] = Array.isArray(d.offerings)
+    ? d.offerings
+        .slice(0, 30)
+        .map((item, idx) => sanitizeOffering(item, idx))
+        .filter((item): item is ServiceOfferingItem => item !== null)
+    : base.offerings || [];
+
+  return {
+    eyebrow:
+      typeof d.eyebrow === 'string' && d.eyebrow.trim()
+        ? d.eyebrow.trim().slice(0, 120)
+        : base.eyebrow,
+    overviewHeading:
+      typeof d.overviewHeading === 'string' && d.overviewHeading.trim()
+        ? d.overviewHeading.trim().slice(0, 200)
+        : base.overviewHeading,
+    overviewParagraphs: sanitizeStrList(d.overviewParagraphs, base.overviewParagraphs, 1500),
+    offerings,
+    idealFor: sanitizeStrList(d.idealFor, base.idealFor, 300),
+    outcomes: sanitizeStrList(d.outcomes, base.outcomes, 300),
+    processSteps: processSteps.length > 0 ? processSteps : base.processSteps,
+    faqs: faqs.length > 0 ? faqs : base.faqs,
+  };
+}
+
+export function sanitizeServiceDetailsMap(raw?: unknown): Record<string, ServiceSubPageDetail> {
+  const result: Record<string, ServiceSubPageDetail> = structuredClone(DEFAULT_SERVICE_DETAIL_MAP);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return result;
+  }
+
+  for (const [rawSlug, entry] of Object.entries(raw as Record<string, unknown>)) {
+    const slug = rawSlug.trim().toLowerCase().slice(0, 120);
+    if (!slug) continue;
+    result[slug] = sanitizeSingleServiceDetail(entry, result[slug]);
+  }
+
+  return result;
+}
+
+export function getServiceSubPageDetail(
+  service: SkillServiceItem,
+  serviceDetailsMap?: Record<string, ServiceSubPageDetail>
+): ServiceSubPageDetail {
+  const slug = getServiceSlug(service);
+  if (serviceDetailsMap && serviceDetailsMap[slug]) {
+    return serviceDetailsMap[slug];
+  }
+  if (DEFAULT_SERVICE_DETAIL_MAP[slug]) {
+    return DEFAULT_SERVICE_DETAIL_MAP[slug];
+  }
+
+  return buildFallbackServiceDetail(service.title, service.fullDesc || service.shortDesc);
 }

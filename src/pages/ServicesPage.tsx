@@ -86,7 +86,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
   // --- DEDICATED SERVICE SUB-PAGE (/services/:slug) ---
   if (selectedService) {
     const selectedIndex = skills.findIndex((s) => s.id === selectedService.id);
-    const detail = getServiceSubPageDetail(selectedService);
+    const detail = getServiceSubPageDetail(selectedService, pagesContent.serviceDetails);
     const otherServices = skills.filter((s) => s.id !== selectedService.id);
 
     return (

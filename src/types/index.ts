@@ -75,6 +75,38 @@ export interface SkillServiceItem {
   videoUrl?: string;
 }
 
+export interface ServiceProcessStep {
+  step: string;
+  title: string;
+  desc: string;
+}
+
+export interface ServiceFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface ServiceOfferingItem {
+  id: string;
+  title: string;
+  priceRange: string;
+  pricePlaceholder: string;
+  briefDesc: string;
+  includedServices?: string[];
+  priceNote?: string;
+}
+
+export interface ServiceSubPageDetail {
+  eyebrow: string;
+  overviewHeading: string;
+  overviewParagraphs: string[];
+  offerings?: ServiceOfferingItem[];
+  idealFor: string[];
+  outcomes: string[];
+  processSteps: ServiceProcessStep[];
+  faqs: ServiceFaqItem[];
+}
+
 export interface SocialLinks {
   linkedin: string;
   github: string;
@@ -200,6 +232,7 @@ export interface BuiltInPagesContent {
     refundParagraphs: string[];
     copyrightNote: string;
   };
+  serviceDetails?: Record<string, ServiceSubPageDetail>;
 }
 
 export interface CustomPageSection {

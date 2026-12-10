@@ -26,6 +26,7 @@ import {
 import { DEFAULT_PAGES_CONTENT } from '../data/defaultPagesContent';
 import { BLOG_POSTS } from '../data/blogPosts';
 import { getServiceSlug, slugifyServiceTitle } from '../utils/serviceSlug';
+import { sanitizeServiceDetailsMap } from '../data/servicePageDetails';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 const RESERVED_PAGE_SLUGS = new Set([
@@ -180,7 +181,12 @@ const LEGACY_TERMS_PREFIX = 'All project engagements entered into with Maruf Sca
 
 function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesContent {
   const def = structuredClone(DEFAULT_PAGES_CONTENT);
-  if (!raw || typeof raw !== 'object') return def;
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...def,
+      serviceDetails: sanitizeServiceDetailsMap(undefined),
+    };
+  }
 
   const rawFooter = raw.footer;
   const hasCustomPrivacy =
@@ -216,6 +222,7 @@ function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesCont
       termsParagraphs: hasCustomTerms ? rawFooter!.termsParagraphs : def.footer.termsParagraphs,
       refundParagraphs: hasCustomRefund ? rawFooter!.refundParagraphs : def.footer.refundParagraphs,
     },
+    serviceDetails: sanitizeServiceDetailsMap(raw.serviceDetails),
   };
 }
 
@@ -1051,6 +1058,10 @@ export const supabaseCms = {
         ),
         copyrightNote: str(input.footer?.copyrightNote, cur.footer.copyrightNote, 180),
       },
+      serviceDetails:
+        input.serviceDetails !== undefined
+          ? sanitizeServiceDetailsMap(input.serviceDetails)
+          : cur.serviceDetails || sanitizeServiceDetailsMap(undefined),
     };
 
     const removedDefaultSkillIds = getRemovedDefaultSkillIds(existingRow?.pages_content);

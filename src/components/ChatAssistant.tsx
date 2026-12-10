@@ -149,7 +149,7 @@ function persistRatio(ratio: PositionRatio): void {
 }
 
 export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
-  const { profile, projects, skills, blogs } = useSiteData();
+  const { profile, projects, skills, blogs, pagesContent } = useSiteData();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isOverDarkSection, setIsOverDarkSection] = useState(false);
@@ -419,7 +419,13 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
       content: trimmed,
     };
 
-    const result = getWebsiteChatResponse(trimmed, { profile, projects, skills, blogs });
+    const result = getWebsiteChatResponse(trimmed, {
+      profile,
+      projects,
+      skills,
+      blogs,
+      pagesContent,
+    });
     const assistantMsg: ChatMessage = {
       id: `assistant-${timestamp + 1}`,
       role: 'assistant',

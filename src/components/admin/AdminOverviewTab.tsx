@@ -92,9 +92,9 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
     {
       tab: 'pages',
       title: 'Pages & Content Editor',
-      desc: 'Edit every built-in page copy/sections & create unlimited new custom pages',
+      desc: 'Edit every built-in page, /services/* sub-pages & offerings, or create custom pages',
       icon: <FileEdit className="w-5 h-5 text-[#E50914]" />,
-      meta: `${7 + totalCustomPages} pages`,
+      meta: `${7 + totalSkills + totalCustomPages} pages`,
     },
     {
       tab: 'profile',
