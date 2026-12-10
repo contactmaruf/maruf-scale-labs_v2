@@ -88,10 +88,10 @@ const BUILTIN_PAGES_LIST: BuiltInPageMeta[] = [
   },
   {
     key: 'footer',
-    title: 'Footer & Legal Notices',
-    routePath: 'Global',
-    previewRoute: 'home',
-    summary: 'Privacy Policy modal text, Terms of Service modal text & Copyright notice line',
+    title: 'Footer & Legal Pages',
+    routePath: '/privacy-policy, /terms-of-service, /refund-policy',
+    previewRoute: 'privacy-policy',
+    summary: 'Privacy Policy, Terms of Service & Refund Policy dedicated pages + Copyright footer text',
   },
 ];
 
@@ -1482,12 +1482,16 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
               />
             </div>
 
+            <p className="text-xs text-[#626262] bg-[#F8F9FB] border border-[#E7E7E7] rounded-lg px-3.5 py-2.5">
+              Formatting tip: Separate sections with a blank line. Start a section with a heading on the first line and its body paragraph on the next line.
+            </p>
+
             <div>
               <label className="block text-xs font-bold text-[#171717] mb-1">
-                Privacy Policy Paragraphs (separate paragraphs with a blank line)
+                Privacy Policy Sections (/privacy-policy)
               </label>
               <textarea
-                rows={5}
+                rows={7}
                 value={builtInDraft.footer.privacyParagraphs.join('\n\n')}
                 onChange={(e) =>
                   setBuiltInDraft((p) => ({
@@ -1507,10 +1511,10 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-[#171717] mb-1">
-                Terms of Service Paragraphs (separate paragraphs with a blank line)
+                Terms of Service Sections (/terms-of-service)
               </label>
               <textarea
-                rows={5}
+                rows={7}
                 value={builtInDraft.footer.termsParagraphs.join('\n\n')}
                 onChange={(e) =>
                   setBuiltInDraft((p) => ({
@@ -1518,6 +1522,29 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
                     footer: {
                       ...p.footer,
                       termsParagraphs: e.target.value
+                        .split(/\n{2,}/)
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    },
+                  }))
+                }
+                className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#171717] mb-1">
+                Refund Policy Sections (/refund-policy)
+              </label>
+              <textarea
+                rows={7}
+                value={builtInDraft.footer.refundParagraphs.join('\n\n')}
+                onChange={(e) =>
+                  setBuiltInDraft((p) => ({
+                    ...p,
+                    footer: {
+                      ...p.footer,
+                      refundParagraphs: e.target.value
                         .split(/\n{2,}/)
                         .map((s) => s.trim())
                         .filter(Boolean),

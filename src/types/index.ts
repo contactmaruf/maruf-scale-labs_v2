@@ -5,6 +5,9 @@ export type PageRoute =
   | 'portfolio'
   | 'blog'
   | 'contact'
+  | 'privacy-policy'
+  | 'terms-of-service'
+  | 'refund-policy'
   | 'admin'
   | 'custom';
 
@@ -193,6 +196,7 @@ export interface BuiltInPagesContent {
   footer: {
     privacyParagraphs: string[];
     termsParagraphs: string[];
+    refundParagraphs: string[];
     copyrightNote: string;
   };
 }

@@ -19,6 +19,9 @@ const BUILTIN_ROUTES = new Set<PageRoute>([
   'portfolio',
   'blog',
   'contact',
+  'privacy-policy',
+  'terms-of-service',
+  'refund-policy',
   'admin',
 ]);
 

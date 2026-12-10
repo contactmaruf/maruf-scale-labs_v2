@@ -34,6 +34,9 @@ const RESERVED_PAGE_SLUGS = new Set([
   'portfolio',
   'blog',
   'contact',
+  'privacy-policy',
+  'terms-of-service',
+  'refund-policy',
   'admin',
   'api',
   'sitemap.xml',
@@ -169,9 +172,33 @@ function sanitizeBlogCategory(raw: unknown, fallback: BlogCategory = 'AI & Autom
   return valid.includes(raw as BlogCategory) ? (raw as BlogCategory) : fallback;
 }
 
+const LEGACY_PRIVACY_PREFIX = 'Maruf Scale Labs respects client confidentiality. Information submitted through our inquiries';
+const LEGACY_TERMS_PREFIX = 'All project engagements entered into with Maruf Scale Labs are governed by mutual statements of work (SOW)';
+
 function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesContent {
   const def = structuredClone(DEFAULT_PAGES_CONTENT);
   if (!raw || typeof raw !== 'object') return def;
+
+  const rawFooter = raw.footer;
+  const hasCustomPrivacy =
+    Array.isArray(rawFooter?.privacyParagraphs) &&
+    rawFooter.privacyParagraphs.length > 0 &&
+    !(
+      rawFooter.privacyParagraphs.length === 3 &&
+      typeof rawFooter.privacyParagraphs[0] === 'string' &&
+      rawFooter.privacyParagraphs[0].startsWith(LEGACY_PRIVACY_PREFIX)
+    );
+  const hasCustomTerms =
+    Array.isArray(rawFooter?.termsParagraphs) &&
+    rawFooter.termsParagraphs.length > 0 &&
+    !(
+      rawFooter.termsParagraphs.length === 3 &&
+      typeof rawFooter.termsParagraphs[0] === 'string' &&
+      rawFooter.termsParagraphs[0].startsWith(LEGACY_TERMS_PREFIX)
+    );
+  const hasCustomRefund =
+    Array.isArray(rawFooter?.refundParagraphs) && rawFooter.refundParagraphs.length > 0;
+
   return {
     home: { ...def.home, ...(raw.home || {}) },
     about: { ...def.about, ...(raw.about || {}) },
@@ -179,7 +206,13 @@ function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesCont
     portfolio: { ...def.portfolio, ...(raw.portfolio || {}) },
     blog: { ...def.blog, ...(raw.blog || {}) },
     contact: { ...def.contact, ...(raw.contact || {}) },
-    footer: { ...def.footer, ...(raw.footer || {}) },
+    footer: {
+      ...def.footer,
+      ...(rawFooter || {}),
+      privacyParagraphs: hasCustomPrivacy ? rawFooter!.privacyParagraphs : def.footer.privacyParagraphs,
+      termsParagraphs: hasCustomTerms ? rawFooter!.termsParagraphs : def.footer.termsParagraphs,
+      refundParagraphs: hasCustomRefund ? rawFooter!.refundParagraphs : def.footer.refundParagraphs,
+    },
   };
 }
 
@@ -940,6 +973,10 @@ export const supabaseCms = {
         termsParagraphs: sanitizeParagraphList(
           input.footer?.termsParagraphs,
           cur.footer.termsParagraphs
+        ),
+        refundParagraphs: sanitizeParagraphList(
+          input.footer?.refundParagraphs,
+          cur.footer.refundParagraphs
         ),
         copyrightNote: str(input.footer?.copyrightNote, cur.footer.copyrightNote, 180),
       },

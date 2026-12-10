@@ -111,16 +111,25 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
       portfolio: `Portfolio — ${profile.brandName}`,
       blog: `Blog & Guides — ${profile.brandName}`,
       contact: `Contact — ${profile.brandName}`,
+      'privacy-policy': `Privacy Policy — ${profile.brandName}`,
+      'terms-of-service': `Terms of Service — ${profile.brandName}`,
+      'refund-policy': `Refund Policy — ${profile.brandName}`,
       custom: activeCustomPage
         ? activeCustomPage.metaTitle || `${activeCustomPage.title} — ${profile.brandName}`
         : profile.brandName,
+    };
+
+    const routeDescriptions: Partial<Record<PageRoute, string>> = {
+      'privacy-policy': `Privacy Policy for ${profile.brandName}: how we collect, protect, and manage inquiry and client confidentiality data.`,
+      'terms-of-service': `Terms of Service for ${profile.brandName}: scope of work, intellectual property, payment terms, and engagement guidelines.`,
+      'refund-policy': `Refund Policy for ${profile.brandName}: onboarding deposits, milestone refunds, monthly retainers, and processing timelines.`,
     };
 
     document.title = currentPage === 'home' ? routePrefixes.home : routePrefixes[currentPage];
     upsertMeta(
       'name',
       'description',
-      activeCustomPage?.metaDescription || seo.metaDescription
+      activeCustomPage?.metaDescription || routeDescriptions[currentPage] || seo.metaDescription
     );
     upsertMeta('name', 'keywords', seo.focusKeywords.join(', '));
 

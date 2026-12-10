@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { PageRoute } from '../types';
-import { CloseIcon } from './Icons';
 import { Reveal } from './MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
 
@@ -22,7 +21,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const { profile, skills, customPages, pagesContent } = useSiteData();
   const footerContent = pagesContent.footer;
   const currentYear = new Date().getFullYear();
-  const [activeLegalModal, setActiveLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
   const brandTokens = profile.brandName.trim().split(' ');
   const socialEntries = [
@@ -172,73 +170,28 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <p>&copy; {currentYear} {profile.brandName}. {footerContent.copyrightNote}</p>
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <button
-              onClick={() => setActiveLegalModal('privacy')}
+              onClick={() => onNavigate('privacy-policy')}
               className="hover:text-[#E50914] transition-colors cursor-pointer"
             >
               Privacy Policy
             </button>
             <span className="text-gray-600">&bull;</span>
             <button
-              onClick={() => setActiveLegalModal('terms')}
+              onClick={() => onNavigate('terms-of-service')}
               className="hover:text-[#E50914] transition-colors cursor-pointer"
             >
               Terms of Service
             </button>
             <span className="text-gray-600">&bull;</span>
             <button
-              onClick={() => onNavigate('admin')}
-              className="text-gray-500 hover:text-white transition-colors cursor-pointer"
+              onClick={() => onNavigate('refund-policy')}
+              className="hover:text-[#E50914] transition-colors cursor-pointer"
             >
-              Admin Portal
+              Refund Policy
             </button>
           </div>
         </div>
       </Reveal>
-
-      {/* Accessible Legal Policy Modal */}
-      {activeLegalModal && (
-        <div
-          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setActiveLegalModal(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="bg-white text-[#171717] w-full max-w-xl rounded-2xl p-6 sm:p-8 shadow-2xl border border-[#E7E7E7] animate-scaleIn max-h-[85vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-4 border-b border-[#E7E7E7] mb-4">
-              <h3 className="text-lg font-bold text-[#171717]">
-                {activeLegalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
-              </h3>
-              <button
-                onClick={() => setActiveLegalModal(null)}
-                className="p-1 rounded-lg text-gray-500 hover:text-[#171717] hover:bg-gray-100"
-                aria-label="Close dialog"
-              >
-                <CloseIcon className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="space-y-3 text-xs sm:text-sm text-[#626262] leading-relaxed">
-              {activeLegalModal === 'privacy'
-                ? footerContent.privacyParagraphs.map((para, idx) => (
-                    <p key={idx}>{para}</p>
-                  ))
-                : footerContent.termsParagraphs.map((para, idx) => (
-                    <p key={idx}>{para}</p>
-                  ))}
-            </div>
-            <div className="mt-6 pt-4 border-t border-[#E7E7E7] flex justify-end">
-              <button
-                onClick={() => setActiveLegalModal(null)}
-                className="btn-brand-dark px-4 py-2 bg-[#171717] text-white text-xs font-semibold rounded-lg cursor-pointer"
-              >
-                Close Notice
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </footer>
   );
 };

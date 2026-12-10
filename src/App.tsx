@@ -15,6 +15,7 @@ import { BlogPage } from './pages/BlogPage';
 import { ContactPage } from './pages/ContactPage';
 import { AdminPage } from './pages/AdminPage';
 import { CustomPageView } from './pages/CustomPageView';
+import { LegalPage } from './pages/LegalPage';
 
 const VALID_ROUTES: PageRoute[] = [
   'home',
@@ -23,6 +24,9 @@ const VALID_ROUTES: PageRoute[] = [
   'portfolio',
   'blog',
   'contact',
+  'privacy-policy',
+  'terms-of-service',
+  'refund-policy',
   'admin',
   'custom',
 ];
@@ -180,6 +184,10 @@ export const App: React.FC = () => {
         );
       case 'contact':
         return <ContactPage initialService={selectedServiceForContact} />;
+      case 'privacy-policy':
+      case 'terms-of-service':
+      case 'refund-policy':
+        return <LegalPage type={currentPage} onNavigate={navigateTo} />;
       case 'custom':
         return (
           <CustomPageView

@@ -489,7 +489,17 @@ export function createApiApp(): express.Express {
     const baseUrl = resolveBaseUrl(req, seo.canonicalUrl);
     const today = new Date().toISOString().split('T')[0];
 
-    const corePaths = ['/', '/about', '/services', '/portfolio', '/blog', '/contact'];
+    const corePaths = [
+      '/',
+      '/about',
+      '/services',
+      '/portfolio',
+      '/blog',
+      '/contact',
+      '/privacy-policy',
+      '/terms-of-service',
+      '/refund-policy',
+    ];
     const customPaths = customPages.filter((p) => p.published).map((p) => `/${p.slug}`);
     const blogPaths = blogs.map((b) => `/blog/${b.slug}`);
     const urls = [...corePaths, ...customPaths, ...blogPaths];
