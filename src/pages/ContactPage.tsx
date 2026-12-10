@@ -242,6 +242,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
                           {svc.title}
                         </option>
                       ))}
+                      {initialService &&
+                        initialService !== 'Integrated / Multiple Services' &&
+                        !skills.some((svc) => svc.title === initialService) && (
+                          <option value={initialService}>{initialService}</option>
+                        )}
                       <option value="Integrated / Multiple Services">Integrated / Multiple Services</option>
                     </select>
                   </div>

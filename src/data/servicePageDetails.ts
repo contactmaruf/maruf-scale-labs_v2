@@ -12,10 +12,19 @@ export interface ServiceFaqItem {
   answer: string;
 }
 
+export interface ServiceOfferingItem {
+  id: string;
+  title: string;
+  priceRange: string;
+  pricePlaceholder: string;
+  briefDesc: string;
+}
+
 export interface ServiceSubPageDetail {
   eyebrow: string;
   overviewHeading: string;
   overviewParagraphs: string[];
+  offerings?: ServiceOfferingItem[];
   idealFor: string[];
   outcomes: string[];
   processSteps: ServiceProcessStep[];
@@ -29,6 +38,40 @@ const SERVICE_DETAIL_MAP: Record<string, ServiceSubPageDetail> = {
     overviewParagraphs: [
       'Most teams lose hours each week copying data between CRMs, triaging inbound requests, drafting repetitive reports, and searching across scattered internal documents. We design practical AI workflows wired directly into the software you already run.',
       'Rather than disconnected demos, every pipeline is built with deterministic guardrails, structured outputs, human-in-the-loop checkpoints, and measurable operational time savings.',
+    ],
+    offerings: [
+      {
+        id: 'ai-workflow-automation',
+        title: 'Workflow Automation (n8n, Zapier)',
+        priceRange: '$50–$300',
+        pricePlaceholder: 'e.g. $150',
+        briefDesc:
+          'Automate repetitive multi-app tasks across CRMs, forms, email, Slack, and databases using reliable n8n or Zapier scenarios with clean error handling.',
+      },
+      {
+        id: 'ai-batch-image-creation',
+        title: 'Batch Image Creation',
+        priceRange: 'Starting from $10 (depending on requirements)',
+        pricePlaceholder: 'e.g. $25',
+        briefDesc:
+          'Generate cohesive product visuals, ad creatives, lifestyle variations, and catalog image sets tailored to your visual brief and batch volume.',
+      },
+      {
+        id: 'ai-commercial-videos-ugc',
+        title: 'AI Commercial Videos, Ad Creation, and Product UGC',
+        priceRange: '$50–$400',
+        pricePlaceholder: 'e.g. $180',
+        briefDesc:
+          'Scripted AI commercials, scroll-stopping paid ad creatives, and realistic product UGC-style videos formatted for social feeds and campaigns.',
+      },
+      {
+        id: 'ai-chatbots',
+        title: 'AI Chatbots',
+        priceRange: '$20–$200',
+        pricePlaceholder: 'e.g. $90',
+        briefDesc:
+          'Custom-trained AI chatbots for websites and messaging channels that answer visitor questions accurately, qualify leads, and route inquiries automatically.',
+      },
     ],
     idealFor: [
       'Operations and support teams handling high inbound inquiry or ticket volume',

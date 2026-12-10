@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { PageRoute, ServiceIconKey, SkillServiceItem } from '../types';
@@ -17,7 +17,8 @@ import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
 import { getServiceSlug } from '../utils/serviceSlug';
-import { getServiceSubPageDetail } from '../data/servicePageDetails';
+import { getServiceSubPageDetail, ServiceOfferingItem } from '../data/servicePageDetails';
+import { ServiceOrderModal } from '../components/ServiceOrderModal';
 
 interface ServicesPageProps {
   onNavigate: (page: PageRoute, optionOrSlug?: string) => void;
@@ -45,6 +46,7 @@ function renderServiceIcon(icon: ServiceIconKey, className = 'w-6 h-6') {
 
 export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSlug }) => {
   const { skills, pagesContent } = useSiteData();
+  const [activeOrderOffering, setActiveOrderOffering] = useState<ServiceOfferingItem | null>(null);
   const svcContent = pagesContent.services;
   const workflowSteps = svcContent.workflowSteps;
 
@@ -160,6 +162,72 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
             )}
           </motion.div>
         </section>
+
+        {/* Specialized Service Packages & Pricing (e.g. AI Solutions & Automation) */}
+        {detail.offerings && detail.offerings.length > 0 && (
+          <section className="py-16 sm:py-20 bg-white border-b border-[#E7E7E7]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <Reveal className="max-w-2xl mb-10 space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                  Services &amp; Pricing Guide
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717] tracking-tight text-balance">
+                  Available {selectedService.title} Packages
+                </h2>
+                <p className="text-sm sm:text-base text-[#626262] leading-relaxed">
+                  Choose a service below to submit your target budget and brief directly, or request a tailored custom quote.
+                </p>
+              </Reveal>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {detail.offerings.map((offering, idx) => (
+                  <Reveal
+                    key={offering.id}
+                    delay={idx * 0.05}
+                    className="h-full bg-[#F8F9FB] border border-[#E7E7E7] hover:border-[#E50914] transition-colors rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                        <span className="font-mono font-bold text-[#626262] tabular-nums">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="font-mono font-bold text-[#E50914] tabular-nums">
+                          {offering.priceRange}
+                        </span>
+                      </div>
+                      <h3 className="text-lg sm:text-xl font-extrabold text-[#171717] leading-snug">
+                        {offering.title}
+                      </h3>
+                      <p className="text-sm text-[#4A4A4A] leading-relaxed">
+                        {offering.briefDesc}
+                      </p>
+                    </div>
+
+                    <div className="pt-5 border-t border-[#E7E7E7] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setActiveOrderOffering(offering)}
+                        className="btn-brand-primary flex-1 bg-[#E50914] hover:bg-[#C6000D] text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer min-h-[42px] whitespace-nowrap"
+                      >
+                        <span>Let&apos;s Do It</span>
+                        <ArrowRightIcon className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onNavigate('contact', `${selectedService.title} — ${offering.title}`)
+                        }
+                        className="btn-brand-secondary flex-1 bg-white border border-[#E7E7E7] hover:border-[#E50914] text-[#171717] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center cursor-pointer min-h-[42px] whitespace-nowrap"
+                      >
+                        <span>Request Custom Quote</span>
+                      </button>
+                    </div>
+                  </Reveal>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Overview & Deliverables Split */}
         <section className="py-16 sm:py-20 bg-white border-b border-[#E7E7E7]">
@@ -383,6 +451,12 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
             </div>
           </Reveal>
         </section>
+
+        <ServiceOrderModal
+          offering={activeOrderOffering}
+          parentServiceTitle={selectedService.title}
+          onClose={() => setActiveOrderOffering(null)}
+        />
       </div>
     );
   }

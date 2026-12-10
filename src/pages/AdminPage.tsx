@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   LayoutDashboard,
   UserCog,
@@ -7,6 +7,7 @@ import {
   SearchCheck,
   Activity,
   Mail,
+  Bell,
   ExternalLink,
   LogOut,
   Menu,
@@ -77,6 +78,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(null);
+  const [dismissedAlertUnreadCount, setDismissedAlertUnreadCount] = useState<number>(0);
+  const knownMessageIdsRef = useRef<Set<string> | null>(null);
 
   const showToast = useCallback((message: string, isError = false) => {
     setToast({ message, isError });
@@ -84,27 +87,76 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 4000);
+    const t = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(t);
   }, [toast]);
 
-  const loadMessages = useCallback(async () => {
-    if (!adminToken) return;
-    try {
-      const list = await siteApi.listMessages(adminToken);
-      setMessages(list);
-    } catch (err) {
-      if (err instanceof Error && err.message.toLowerCase().includes('authentication')) {
-        setAdminSession(null, null);
+  const loadMessages = useCallback(
+    async (notifyNew = false) => {
+      if (!adminToken) return;
+      try {
+        const list = await siteApi.listMessages(adminToken);
+        const prevIds = knownMessageIdsRef.current;
+
+        if (notifyNew && prevIds !== null) {
+          const freshUnread = list.filter((m) => !prevIds.has(m.id) && !m.read);
+          if (freshUnread.length > 0) {
+            const latest = freshUnread[0];
+            showToast(
+              `New request from ${latest.fullName}: ${latest.service}${
+                latest.budget ? ` (${latest.budget})` : ''
+              }`
+            );
+            setDismissedAlertUnreadCount(0);
+          }
+        }
+
+        knownMessageIdsRef.current = new Set(list.map((m) => m.id));
+        setMessages(list);
+      } catch (err) {
+        if (err instanceof Error && err.message.toLowerCase().includes('authentication')) {
+          setAdminSession(null, null);
+        }
       }
-    }
-  }, [adminToken, setAdminSession]);
+    },
+    [adminToken, setAdminSession, showToast]
+  );
 
   useEffect(() => {
-    if (adminToken) {
-      loadMessages();
-      refreshSiteData();
+    if (!adminToken) {
+      knownMessageIdsRef.current = null;
+      return;
     }
+
+    loadMessages(false);
+    refreshSiteData();
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadMessages(true);
+      }
+    }, 15000);
+
+    const client = supabase;
+    const channel = client
+      ? client
+          .channel('admin-messages-notifications')
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'messages' },
+            () => {
+              loadMessages(true);
+            }
+          )
+          .subscribe()
+      : null;
+
+    return () => {
+      window.clearInterval(intervalId);
+      if (channel && client) {
+        client.removeChannel(channel);
+      }
+    };
   }, [adminToken, loadMessages, refreshSiteData]);
 
   const handleSignOut = async () => {
@@ -320,6 +372,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
           <div className="flex items-center gap-2.5 shrink-0">
             <button
+              onClick={() => handleTabSelect('messages')}
+              aria-label={
+                unreadCount > 0
+                  ? `${unreadCount} unread notifications in inbox`
+                  : 'Open notifications inbox'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                unreadCount > 0
+                  ? 'border-[#E50914] bg-red-50 text-[#E50914] hover:bg-[#E50914] hover:text-white'
+                  : 'border-[#E7E7E7] bg-white text-[#171717] hover:border-[#E50914]'
+              }`}
+            >
+              <Bell className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Notifications</span>
+              {unreadCount > 0 && (
+                <span className="font-mono tabular-nums">({unreadCount})</span>
+              )}
+            </button>
+
+            <button
               onClick={() => onNavigate('home')}
               className="btn-brand-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E7E7E7] bg-white text-xs font-bold text-[#171717] whitespace-nowrap cursor-pointer"
             >
@@ -328,6 +400,49 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             </button>
           </div>
         </header>
+
+        {/* Unread Service Request / Inquiry Notification Banner */}
+        {unreadCount > 0 &&
+          activeTab !== 'messages' &&
+          dismissedAlertUnreadCount !== unreadCount && (
+            <div className="px-4 sm:px-6 pt-4">
+              <div
+                role="status"
+                className="rounded-xl px-4 py-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#E50914]/30 bg-red-50/70 text-[#171717]"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Bell className="w-4 h-4 text-[#E50914] shrink-0" />
+                  <p className="truncate">
+                    <span className="font-bold">
+                      {unreadCount} new {unreadCount === 1 ? 'request' : 'requests'}:
+                    </span>{' '}
+                    {(() => {
+                      const latestUnread = messages.find((m) => !m.read);
+                      if (!latestUnread) return 'Review your inbox for new submissions.';
+                      return `${latestUnread.fullName} — ${latestUnread.service}${
+                        latestUnread.budget ? ` (${latestUnread.budget})` : ''
+                      }`;
+                    })()}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => handleTabSelect('messages')}
+                    className="px-3 py-1.5 rounded-lg bg-[#E50914] hover:bg-[#C6000D] text-white font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    Open Inbox
+                  </button>
+                  <button
+                    onClick={() => setDismissedAlertUnreadCount(unreadCount)}
+                    aria-label="Dismiss unread alert"
+                    className="p-1 text-[#626262] hover:text-[#171717] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
         {/* Feedback Banner */}
         {toast && (

@@ -411,10 +411,10 @@ export function createApiApp(): express.Express {
         return res.status(400).json({ error: 'Please provide a valid work email address.' });
       }
 
-      if (message.length < 15 || message.length > 4000) {
+      if (message.length < 10 || message.length > 4000) {
         return res
           .status(400)
-          .json({ error: 'Please include at least 15 characters of project details.' });
+          .json({ error: 'Please include at least 10 characters of project details.' });
       }
 
       const referenceId = `MSL-${Date.now().toString(36).toUpperCase()}`;

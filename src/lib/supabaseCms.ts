@@ -1512,8 +1512,8 @@ export const supabaseCms = {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(workEmail)) {
       throw new Error('Please enter a valid work email address.');
     }
-    if (message.length < 15) {
-      throw new Error('Please provide at least 15 characters describing your project.');
+    if (message.length < 10) {
+      throw new Error('Please provide at least 10 characters describing your project.');
     }
 
     const referenceId = `MSL-${Date.now().toString(36).toUpperCase()}-${shortRandomHex().toUpperCase()}`;
