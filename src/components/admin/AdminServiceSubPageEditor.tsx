@@ -25,6 +25,8 @@ import {
   getServiceSubPageDetail,
 } from '../../data/servicePageDetails';
 import { siteApi } from '../../services/siteApi';
+import { ImageUploadField } from './ImageUploadField';
+import { resolveOfferingImage } from '../../utils/serviceImages';
 
 interface AdminServiceSubPageEditorProps {
   service: SkillServiceItem;
@@ -41,6 +43,8 @@ interface OfferingFormState {
   priceRange: string;
   pricePlaceholder: string;
   briefDesc: string;
+  imageUrl: string;
+  imageAlt: string;
   includedServicesText: string;
   priceNote: string;
 }
@@ -50,6 +54,8 @@ const EMPTY_OFFERING_FORM: OfferingFormState = {
   priceRange: '',
   pricePlaceholder: 'e.g. $150',
   briefDesc: '',
+  imageUrl: '',
+  imageAlt: '',
   includedServicesText: '',
   priceNote: '',
 };
@@ -124,6 +130,8 @@ export const AdminServiceSubPageEditor: React.FC<AdminServiceSubPageEditorProps>
       priceRange: offering.priceRange,
       pricePlaceholder: offering.pricePlaceholder || 'e.g. $150',
       briefDesc: offering.briefDesc,
+      imageUrl: offering.imageUrl || '',
+      imageAlt: offering.imageAlt || '',
       includedServicesText: (offering.includedServices || []).join('\n'),
       priceNote: offering.priceNote || '',
     });
@@ -158,6 +166,8 @@ export const AdminServiceSubPageEditor: React.FC<AdminServiceSubPageEditorProps>
       .filter(Boolean);
 
     const priceNote = offeringForm.priceNote.trim();
+    const imageUrl = offeringForm.imageUrl.trim();
+    const imageAlt = offeringForm.imageAlt.trim();
     const currentOfferings = draft.offerings || [];
 
     const nextItem: ServiceOfferingItem = {
@@ -166,6 +176,8 @@ export const AdminServiceSubPageEditor: React.FC<AdminServiceSubPageEditorProps>
       priceRange,
       pricePlaceholder: offeringForm.pricePlaceholder.trim() || 'e.g. $150',
       briefDesc,
+      ...(imageUrl ? { imageUrl } : {}),
+      ...(imageAlt ? { imageAlt } : {}),
       includedServices,
       ...(priceNote ? { priceNote } : {}),
     };
@@ -393,6 +405,19 @@ export const AdminServiceSubPageEditor: React.FC<AdminServiceSubPageEditorProps>
             </div>
           </div>
 
+          <div className="pt-2 border-t border-[#E7E7E7]">
+            <ImageUploadField
+              label="Sub-Service Card Header Image (Optional — Uses Topic Fallback if Blank)"
+              value={offeringForm.imageUrl}
+              altValue={offeringForm.imageAlt}
+              folder="services"
+              onChange={(url) => setOfferingForm((p) => ({ ...p, imageUrl: url }))}
+              onAltChange={(alt) => setOfferingForm((p) => ({ ...p, imageAlt: alt }))}
+              onNotify={onNotify}
+              compact
+            />
+          </div>
+
           <div className="flex justify-end gap-3 pt-3 border-t border-[#E7E7E7]">
             <button
               type="button"
@@ -452,37 +477,47 @@ export const AdminServiceSubPageEditor: React.FC<AdminServiceSubPageEditorProps>
                 key={offering.id}
                 className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-[#F8F9FB]/60 transition-colors"
               >
-                <div className="min-w-0 space-y-1.5 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-[#626262] tabular-nums">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span className="text-sm font-bold text-[#171717]">{offering.title}</span>
-                    <span className="text-xs font-mono font-bold text-[#E50914] bg-red-50 border border-red-100 px-2 py-0.5 rounded tabular-nums">
-                      {offering.priceRange}
-                    </span>
+                <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                  <div className="w-24 h-16 rounded-lg overflow-hidden border border-[#E7E7E7] bg-[#F8F9FB] shrink-0">
+                    <img
+                      src={resolveOfferingImage(offering, service)}
+                      alt={offering.imageAlt || offering.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <p className="text-xs text-[#626262] leading-relaxed">{offering.briefDesc}</p>
+                  <div className="min-w-0 space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-mono font-bold text-[#626262] tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="text-sm font-bold text-[#171717]">{offering.title}</span>
+                      <span className="text-xs font-mono font-bold text-[#E50914] bg-red-50 border border-red-100 px-2 py-0.5 rounded tabular-nums">
+                        {offering.priceRange}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#626262] leading-relaxed">{offering.briefDesc}</p>
 
-                  {offering.includedServices && offering.includedServices.length > 0 && (
-                    <ul className="pt-1 grid grid-cols-1 md:grid-cols-2 gap-1">
-                      {offering.includedServices.map((inc, iIdx) => (
-                        <li
-                          key={iIdx}
-                          className="flex items-start gap-1.5 text-[11px] text-[#171717]"
-                        >
-                          <CheckCircle2 className="w-3 h-3 text-[#E50914] shrink-0 mt-0.5" />
-                          <span>{inc}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                    {offering.includedServices && offering.includedServices.length > 0 && (
+                      <ul className="pt-1 grid grid-cols-1 md:grid-cols-2 gap-1">
+                        {offering.includedServices.map((inc, iIdx) => (
+                          <li
+                            key={iIdx}
+                            className="flex items-start gap-1.5 text-[11px] text-[#171717]"
+                          >
+                            <CheckCircle2 className="w-3 h-3 text-[#E50914] shrink-0 mt-0.5" />
+                            <span>{inc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
 
-                  {offering.priceNote && (
-                    <p className="text-[11px] font-semibold text-[#E50914] pt-0.5">
-                      {offering.priceNote}
-                    </p>
-                  )}
+                    {offering.priceNote && (
+                      <p className="text-[11px] font-semibold text-[#E50914] pt-0.5">
+                        {offering.priceNote}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">

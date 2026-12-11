@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS public.skills_services (
   deliverables JSONB NOT NULL DEFAULT '[]'::jsonb,
   skills JSONB NOT NULL DEFAULT '[]'::jsonb,
   icon TEXT NOT NULL DEFAULT 'layers',
+  image_url TEXT NOT NULL DEFAULT '',
   video_url TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -77,6 +78,7 @@ ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS live_url TEXT NOT NULL DEFA
 ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS github_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT FALSE;
 
+ALTER TABLE public.skills_services ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.skills_services ADD COLUMN IF NOT EXISTS video_url TEXT NOT NULL DEFAULT '';
 
 ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS reference_id TEXT NOT NULL DEFAULT '';

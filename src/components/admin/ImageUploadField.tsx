@@ -59,7 +59,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     try {
       const publicUrl = await uploadPortfolioAsset(file, folder);
       onChange(publicUrl);
-      onNotify('Image uploaded to portfolio-assets storage.');
+      onNotify('Image optimized (WebP) and uploaded to portfolio-assets storage.');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to upload image.', true);
     } finally {
@@ -90,7 +90,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
       <div className="flex flex-wrap items-center gap-2.5">
         <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E7E7E7] bg-[#F8F9FB] hover:border-[#E50914] text-xs font-semibold text-[#171717] cursor-pointer">
           <Upload className="w-3.5 h-3.5" />
-          <span>{isUploading ? 'Uploading Image...' : uploadButtonLabel}</span>
+          <span>{isUploading ? 'Compressing & Uploading...' : uploadButtonLabel}</span>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif"
@@ -101,7 +101,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
         </label>
 
         <span className="text-[11px] text-[#626262]">
-          PNG, JPG, WEBP, GIF up to 5 MB
+          Auto-compressed to WebP (max 1200px) &bull; PNG, JPG, WEBP, GIF
         </span>
       </div>
 

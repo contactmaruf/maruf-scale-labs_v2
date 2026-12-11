@@ -622,6 +622,7 @@ interface SkillRow {
   deliverables?: unknown;
   skills?: unknown;
   icon?: string | null;
+  image_url?: string | null;
   video_url?: string | null;
   sort_order?: number | null;
   created_at?: string | null;
@@ -650,6 +651,15 @@ interface MessageRow {
 function isMissingVideoUrlColumnError(err: { message?: string; code?: string } | null | undefined): boolean {
   const msg = String(err?.message || '').toLowerCase();
   return msg.includes('video_url') && (msg.includes('schema cache') || msg.includes('column') || err?.code === 'PGRST204');
+}
+
+function isMissingImageUrlColumnError(err: { message?: string; code?: string } | null | undefined): boolean {
+  const msg = String(err?.message || '').toLowerCase();
+  return msg.includes('image_url') && (msg.includes('schema cache') || msg.includes('column') || err?.code === 'PGRST204');
+}
+
+function isMissingSkillColumnError(err: { message?: string; code?: string } | null | undefined): boolean {
+  return isMissingVideoUrlColumnError(err) || isMissingImageUrlColumnError(err);
 }
 
 function mapProjectRow(row: ProjectRow): ProjectItem {
@@ -707,6 +717,7 @@ function mapSkillRow(row: SkillRow): SkillServiceItem {
     deliverables: Array.isArray(row.deliverables) ? row.deliverables.map(String) : [],
     skills: Array.isArray(row.skills) ? row.skills.map(String) : [],
     icon,
+    imageUrl: row.image_url ? String(row.image_url) : '',
     videoUrl: row.video_url ? String(row.video_url) : '',
   };
 }
@@ -745,6 +756,7 @@ function mapSkillToRow(item: SkillServiceItem, sortOrder: number): Omit<SkillRow
     deliverables: item.deliverables,
     skills: item.skills,
     icon: item.icon,
+    image_url: item.imageUrl || '',
     video_url: item.videoUrl || '',
     sort_order: sortOrder,
   };
@@ -810,8 +822,8 @@ async function ensureSkillsSeededIfEmpty(client: SupabaseClient): Promise<void> 
   if (count === 0) {
     const rows = DEFAULT_SKILLS.map((item, idx) => mapSkillToRow(item, idx));
     const { error } = await client.from('skills_services').upsert(rows, { onConflict: 'id' });
-    if (error && isMissingVideoUrlColumnError(error)) {
-      const legacyRows = rows.map(({ video_url: _v, ...rest }) => rest);
+    if (error && isMissingSkillColumnError(error)) {
+      const legacyRows = rows.map(({ video_url: _v, image_url: _i, ...rest }) => rest);
       await client.from('skills_services').upsert(legacyRows, { onConflict: 'id' });
     }
   }
@@ -1163,6 +1175,7 @@ export const store = {
         ? input.skills.map((s) => String(s).trim()).filter(Boolean).slice(0, 15)
         : [],
       icon,
+      imageUrl: sanitizeSafeUrl(input.imageUrl || '', true),
       videoUrl: sanitizeSafeUrl(input.videoUrl || ''),
     };
 
@@ -1173,16 +1186,26 @@ export const store = {
       .select()
       .single();
 
-    if (error && isMissingVideoUrlColumnError(error)) {
-      if (item.videoUrl) {
+    if (error && isMissingSkillColumnError(error)) {
+      if (isMissingImageUrlColumnError(error) && item.imageUrl) {
+        throw new Error(
+          'Your Supabase skills_services table is missing the "image_url" column. Run: ALTER TABLE public.skills_services ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT \'\';'
+        );
+      }
+      if (isMissingVideoUrlColumnError(error) && item.videoUrl) {
         throw new Error(
           'Your Supabase skills_services table is missing the "video_url" column. Please re-run supabase/schema.sql in Supabase SQL Editor.'
         );
       }
-      const { video_url: _v, ...legacyPayload } = rowPayload;
+      const { video_url: _v, image_url: _i, ...legacyPayload } = rowPayload;
+      const fallbackPayload = isMissingImageUrlColumnError(error)
+        ? isMissingVideoUrlColumnError(error)
+          ? legacyPayload
+          : { ...legacyPayload, video_url: rowPayload.video_url }
+        : { ...legacyPayload, image_url: rowPayload.image_url };
       const retry = await client
         .from('skills_services')
-        .insert(legacyPayload)
+        .insert(fallbackPayload)
         .select()
         .single();
       data = retry.data;
@@ -1240,6 +1263,8 @@ export const store = {
       icon: validIcons.has(String(input.icon))
         ? (input.icon as SkillServiceItem['icon'])
         : existing.icon,
+      imageUrl:
+        input.imageUrl !== undefined ? sanitizeSafeUrl(input.imageUrl, true) : existing.imageUrl,
       videoUrl:
         input.videoUrl !== undefined ? sanitizeSafeUrl(input.videoUrl) : existing.videoUrl,
     };
@@ -1251,18 +1276,28 @@ export const store = {
       ? await client.from('skills_services').update(rowPayload).eq('id', id).select().single()
       : await client.from('skills_services').upsert(rowPayload, { onConflict: 'id' }).select().single();
 
-    if (error && isMissingVideoUrlColumnError(error)) {
-      if (updated.videoUrl) {
+    if (error && isMissingSkillColumnError(error)) {
+      if (isMissingImageUrlColumnError(error) && updated.imageUrl) {
+        throw new Error(
+          'Your Supabase skills_services table is missing the "image_url" column. Run: ALTER TABLE public.skills_services ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT \'\';'
+        );
+      }
+      if (isMissingVideoUrlColumnError(error) && updated.videoUrl) {
         throw new Error(
           'Your Supabase skills_services table is missing the "video_url" column. Please re-run supabase/schema.sql in Supabase SQL Editor.'
         );
       }
-      const { video_url: _v, ...legacyPayload } = rowPayload;
+      const { video_url: _v, image_url: _i, ...legacyPayload } = rowPayload;
+      const fallbackPayload = isMissingImageUrlColumnError(error)
+        ? isMissingVideoUrlColumnError(error)
+          ? legacyPayload
+          : { ...legacyPayload, video_url: rowPayload.video_url }
+        : { ...legacyPayload, image_url: rowPayload.image_url };
       const retry = existingRow
-        ? await client.from('skills_services').update(legacyPayload).eq('id', id).select().single()
+        ? await client.from('skills_services').update(fallbackPayload).eq('id', id).select().single()
         : await client
             .from('skills_services')
-            .upsert(legacyPayload, { onConflict: 'id' })
+            .upsert(fallbackPayload, { onConflict: 'id' })
             .select()
             .single();
       data = retry.data;

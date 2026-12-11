@@ -730,6 +730,24 @@ export function buildFallbackServiceDetail(
   };
 }
 
+function sanitizeOfferingImageUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed.slice(0, 1000);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return trimmed.slice(0, 1000);
+    }
+  } catch {
+    // invalid URL
+  }
+  return undefined;
+}
+
 function sanitizeOffering(raw: unknown, idx: number): ServiceOfferingItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Partial<ServiceOfferingItem>;
@@ -745,6 +763,11 @@ function sanitizeOffering(raw: unknown, idx: number): ServiceOfferingItem | null
   const priceNote = typeof o.priceNote === 'string' && o.priceNote.trim()
     ? o.priceNote.trim().slice(0, 300)
     : undefined;
+  const imageUrl = sanitizeOfferingImageUrl(o.imageUrl);
+  const imageAlt =
+    typeof o.imageAlt === 'string' && o.imageAlt.trim()
+      ? o.imageAlt.trim().slice(0, 200)
+      : undefined;
 
   return {
     id:
@@ -755,6 +778,8 @@ function sanitizeOffering(raw: unknown, idx: number): ServiceOfferingItem | null
     priceRange,
     pricePlaceholder,
     briefDesc,
+    ...(imageUrl ? { imageUrl } : {}),
+    ...(imageAlt ? { imageAlt } : {}),
     includedServices,
     ...(priceNote ? { priceNote } : {}),
   };

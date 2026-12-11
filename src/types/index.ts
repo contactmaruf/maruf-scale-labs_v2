@@ -72,6 +72,8 @@ export interface SkillServiceItem {
   deliverables: string[];
   skills: string[];
   icon: ServiceIconKey;
+  imageUrl?: string;
+  imageAlt?: string;
   videoUrl?: string;
 }
 
@@ -92,6 +94,8 @@ export interface ServiceOfferingItem {
   priceRange: string;
   pricePlaceholder: string;
   briefDesc: string;
+  imageUrl?: string;
+  imageAlt?: string;
   includedServices?: string[];
   priceNote?: string;
 }

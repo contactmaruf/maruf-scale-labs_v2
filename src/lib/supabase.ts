@@ -60,9 +60,12 @@ const ALLOWED_IMAGE_TYPES = new Set([
   'image/gif',
 ]);
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_PRE_COMPRESS_BYTES = 12 * 1024 * 1024; // 12 MB source limit before client-side compression
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB uploaded limit
+const MAX_IMAGE_WIDTH = 1200;
+const WEBP_QUALITY = 0.8;
 
-export type ImageAssetFolder = 'profile' | 'projects' | 'seo' | 'blogs';
+export type ImageAssetFolder = 'profile' | 'projects' | 'seo' | 'blogs' | 'skills' | 'services';
 
 const IMAGE_EXT_TO_MIME: Record<string, string> = {
   png: 'image/png',
@@ -71,6 +74,121 @@ const IMAGE_EXT_TO_MIME: Record<string, string> = {
   webp: 'image/webp',
   gif: 'image/gif',
 };
+
+function loadDrawableImage(file: File): Promise<{
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  cleanup: () => void;
+}> {
+  if (typeof createImageBitmap === 'function') {
+    return createImageBitmap(file)
+      .then((bitmap) => ({
+        width: bitmap.width,
+        height: bitmap.height,
+        draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+          ctx.drawImage(bitmap, 0, 0, w, h);
+        },
+        cleanup: () => {
+          bitmap.close();
+        },
+      }))
+      .catch(() => loadImageViaElement(file));
+  }
+  return loadImageViaElement(file);
+}
+
+function loadImageViaElement(file: File): Promise<{
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  cleanup: () => void;
+}> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      resolve({
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+          ctx.drawImage(img, 0, 0, w, h);
+        },
+        cleanup: () => {
+          URL.revokeObjectURL(objectUrl);
+        },
+      });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Failed to decode image for compression.'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+async function compressImageToWebP(
+  file: File,
+  sourceMime: string
+): Promise<{ blob: Blob; ext: string; mimeType: string }> {
+  // Preserve GIF animations untouched
+  if (sourceMime === 'image/gif' || typeof document === 'undefined') {
+    return { blob: file, ext: 'gif', mimeType: sourceMime };
+  }
+
+  try {
+    const drawable = await loadDrawableImage(file);
+    try {
+      const srcWidth = drawable.width || MAX_IMAGE_WIDTH;
+      const srcHeight = drawable.height || Math.round((srcWidth * 9) / 16);
+      const scale = srcWidth > MAX_IMAGE_WIDTH ? MAX_IMAGE_WIDTH / srcWidth : 1;
+      const targetWidth = Math.max(1, Math.round(srcWidth * scale));
+      const targetHeight = Math.max(1, Math.round(srcHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        return {
+          blob: file,
+          ext: sourceMime === 'image/jpeg' ? 'jpg' : sourceMime.split('/')[1] || 'png',
+          mimeType: sourceMime,
+        };
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      drawable.draw(ctx, targetWidth, targetHeight);
+
+      const webpBlob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob((b) => resolve(b), 'image/webp', WEBP_QUALITY);
+      });
+
+      if (webpBlob && webpBlob.size > 0 && webpBlob.type === 'image/webp') {
+        // Keep WebP unless the file was already WebP at valid width and re-encoding enlarged it
+        if (sourceMime !== 'image/webp' || srcWidth > MAX_IMAGE_WIDTH || webpBlob.size <= file.size) {
+          return {
+            blob: webpBlob,
+            ext: 'webp',
+            mimeType: 'image/webp',
+          };
+        }
+      }
+    } finally {
+      drawable.cleanup();
+    }
+  } catch {
+    // Fallback to original file if canvas conversion fails in an unusual browser environment
+  }
+
+  return {
+    blob: file,
+    ext: sourceMime === 'image/jpeg' ? 'jpg' : sourceMime.split('/')[1] || 'png',
+    mimeType: sourceMime,
+  };
+}
 
 export async function uploadPortfolioAsset(
   file: File,
@@ -92,24 +210,25 @@ export async function uploadPortfolioAsset(
     throw new Error('Please upload a PNG, JPG, WEBP, or GIF image.');
   }
 
-  if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('Image file size must be 5 MB or less.');
+  if (file.size > MAX_PRE_COMPRESS_BYTES) {
+    throw new Error('Source image file size must be 12 MB or less.');
   }
 
-  const ext = ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(extFromName)
-    ? extFromName
-    : resolvedMime === 'image/jpeg'
-    ? 'jpg'
-    : resolvedMime.split('/')[1] || 'png';
-  const uniqueName = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const compressed = await compressImageToWebP(file, resolvedMime);
+
+  if (compressed.blob.size > MAX_UPLOAD_BYTES) {
+    throw new Error('Compressed image size still exceeds 5 MB. Please choose a smaller image.');
+  }
+
+  const uniqueName = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${compressed.ext}`;
   const filePath = `${folder}/${uniqueName}`;
 
   const { data, error } = await supabase.storage
     .from(STORAGE_BUCKET)
-    .upload(filePath, file, {
-      cacheControl: '3600',
+    .upload(filePath, compressed.blob, {
+      cacheControl: '31536000',
       upsert: false,
-      contentType: resolvedMime,
+      contentType: compressed.mimeType,
     });
 
   if (error) {

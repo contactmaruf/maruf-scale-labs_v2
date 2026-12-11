@@ -20,6 +20,13 @@ import { getServiceSlug } from '../utils/serviceSlug';
 import { getServiceSubPageDetail, ServiceOfferingItem } from '../data/servicePageDetails';
 import { ServiceOrderModal } from '../components/ServiceOrderModal';
 import { Link } from '../components/Link';
+import { ServiceImage } from '../components/ServiceImage';
+import {
+  getFallbackOfferingImage,
+  getFallbackServiceImage,
+  resolveOfferingImage,
+  resolveServiceImage,
+} from '../utils/serviceImages';
 
 interface ServicesPageProps {
   onNavigate: (page: PageRoute, optionOrSlug?: string) => void;
@@ -190,75 +197,89 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                   <Reveal
                     key={offering.id}
                     delay={idx * 0.05}
-                    className={`h-full bg-[#F8F9FB] border border-[#E7E7E7] hover:border-[#E50914] transition-colors rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 ${
+                    className={`group h-full bg-[#F8F9FB] border border-[#E7E7E7] hover:border-[#E50914] transition-colors rounded-2xl overflow-hidden flex flex-col ${
                       detail.offerings?.length === 5 && idx === 4 ? 'md:col-span-2' : ''
                     }`}
                   >
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                        <span className="font-mono font-bold text-[#626262] tabular-nums">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span className="font-mono font-bold text-[#E50914] tabular-nums">
-                          {offering.priceRange}
-                        </span>
-                      </div>
-                      <h3 className="text-lg sm:text-xl font-extrabold text-[#171717] leading-snug">
-                        {offering.title}
-                      </h3>
-                      <p className="text-sm text-[#4A4A4A] leading-relaxed">
-                        {offering.briefDesc}
-                      </p>
-
-                      {offering.includedServices && offering.includedServices.length > 0 && (
-                        <div className="pt-3 border-t border-[#E7E7E7]/80 space-y-2">
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#626262]">
-                            Included Deliverables
-                          </div>
-                          <ul className="space-y-1.5">
-                            {offering.includedServices.map((item, sIdx) => (
-                              <li
-                                key={sIdx}
-                                className="flex items-start gap-2 text-xs text-[#171717] leading-snug"
-                              >
-                                <CheckCircleIcon className="w-3.5 h-3.5 text-[#E50914] shrink-0 mt-0.5" />
-                                <span>{item}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {offering.priceNote && (
-                        <div className="mt-3 rounded-xl bg-red-50/75 border border-[#E50914]/30 px-3.5 py-2.5 text-xs font-semibold text-[#171717] leading-relaxed">
-                          <span className="text-[#E50914] font-bold">Pricing Note: </span>
-                          <span>{offering.priceNote.replace(/^Note:\s*/i, '')}</span>
-                        </div>
-                      )}
+                    <div className="h-44 sm:h-48 w-full shrink-0 border-b border-[#E7E7E7] overflow-hidden bg-[#171717]/5">
+                      <ServiceImage
+                        src={resolveOfferingImage(offering, selectedService)}
+                        fallbackSrc={getFallbackOfferingImage(offering, selectedService)}
+                        alt={offering.imageAlt || `${offering.title} service preview`}
+                        width={900}
+                        height={506}
+                        className="w-full h-full"
+                        imgClassName="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
                     </div>
 
-                    <div
-                      className={`pt-5 border-t border-[#E7E7E7] flex flex-col ${
-                        detail.offerings?.length === 3
-                          ? 'sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-stretch'
-                          : 'sm:flex-row items-stretch sm:items-center'
-                      } gap-3`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setActiveOrderOffering(offering)}
-                        className="btn-brand-primary flex-1 bg-[#E50914] hover:bg-[#C6000D] text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer min-h-[42px] whitespace-nowrap"
+                    <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                          <span className="font-mono font-bold text-[#626262] tabular-nums">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="font-mono font-bold text-[#E50914] tabular-nums">
+                            {offering.priceRange}
+                          </span>
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-extrabold text-[#171717] leading-snug">
+                          {offering.title}
+                        </h3>
+                        <p className="text-sm text-[#4A4A4A] leading-relaxed">
+                          {offering.briefDesc}
+                        </p>
+
+                        {offering.includedServices && offering.includedServices.length > 0 && (
+                          <div className="pt-3 border-t border-[#E7E7E7]/80 space-y-2">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[#626262]">
+                              Included Deliverables
+                            </div>
+                            <ul className="space-y-1.5">
+                              {offering.includedServices.map((item, sIdx) => (
+                                <li
+                                  key={sIdx}
+                                  className="flex items-start gap-2 text-xs text-[#171717] leading-snug"
+                                >
+                                  <CheckCircleIcon className="w-3.5 h-3.5 text-[#E50914] shrink-0 mt-0.5" />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {offering.priceNote && (
+                          <div className="mt-3 rounded-xl bg-red-50/75 border border-[#E50914]/30 px-3.5 py-2.5 text-xs font-semibold text-[#171717] leading-relaxed">
+                            <span className="text-[#E50914] font-bold">Pricing Note: </span>
+                            <span>{offering.priceNote.replace(/^Note:\s*/i, '')}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div
+                        className={`pt-5 border-t border-[#E7E7E7] flex flex-col ${
+                          detail.offerings?.length === 3
+                            ? 'sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-stretch'
+                            : 'sm:flex-row items-stretch sm:items-center'
+                        } gap-3`}
                       >
-                        <span>Let&apos;s Do It</span>
-                        <ArrowRightIcon className="w-4 h-4 shrink-0" />
-                      </button>
-                      <Link
-                        to="/contact"
-                        contactService={`${selectedService.title} — ${offering.title}`}
-                        className="btn-brand-secondary flex-1 bg-white border border-[#E7E7E7] hover:border-[#E50914] text-[#171717] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center cursor-pointer min-h-[42px] whitespace-nowrap"
-                      >
-                        <span>Request Custom Quote</span>
-                      </Link>
+                        <button
+                          type="button"
+                          onClick={() => setActiveOrderOffering(offering)}
+                          className="btn-brand-primary flex-1 bg-[#E50914] hover:bg-[#C6000D] text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer min-h-[42px] whitespace-nowrap"
+                        >
+                          <span>Let&apos;s Do It</span>
+                          <ArrowRightIcon className="w-4 h-4 shrink-0" />
+                        </button>
+                        <Link
+                          to="/contact"
+                          contactService={`${selectedService.title} — ${offering.title}`}
+                          className="btn-brand-secondary flex-1 bg-white border border-[#E7E7E7] hover:border-[#E50914] text-[#171717] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center cursor-pointer min-h-[42px] whitespace-nowrap"
+                        >
+                          <span>Request Custom Quote</span>
+                        </Link>
+                      </div>
                     </div>
                   </Reveal>
                 ))}
@@ -551,7 +572,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
           return (
             <section key={service.id} id={service.id} className="py-16 sm:py-20 bg-white overflow-x-clip">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                   <Reveal direction="right" className="lg:col-span-5 space-y-4">
                     <div className="w-12 h-12 rounded-xl bg-red-50 text-[#E50914] flex items-center justify-center border border-red-100">
                       {renderServiceIcon(service.icon)}
@@ -596,23 +617,27 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                   <Reveal
                     direction="left"
                     delay={0.08}
-                    className="lg:col-span-7 bg-[#F8F9FB] border border-[#E7E7E7] rounded-2xl p-6 sm:p-8 hover:border-[#E50914] transition-colors"
+                    className="lg:col-span-7 space-y-4"
                   >
-                    <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#171717] mb-4">
-                      Deliverables &amp; Focus Areas
-                    </h3>
-                    <div className="space-y-3">
-                      {(service.deliverables.length > 0 ? service.deliverables : [service.shortDesc]).map(
-                        (item, itemIdx) => (
-                          <div key={itemIdx} className="flex items-start gap-3 text-xs sm:text-sm text-[#171717]">
-                            <CheckCircleIcon className="w-4 h-4 text-[#E50914] shrink-0 mt-0.5" />
-                            <span>{item}</span>
-                          </div>
-                        )
-                      )}
-                    </div>
+                    <Link
+                      to={`/services/${serviceSlug}`}
+                      aria-label={`Explore ${service.title}`}
+                      className="group block aspect-[16/10] w-full rounded-2xl border border-[#E7E7E7] hover:border-[#E50914] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden bg-[#F8F9FB]"
+                    >
+                      <ServiceImage
+                        src={resolveServiceImage(service)}
+                        fallbackSrc={getFallbackServiceImage(service)}
+                        alt={service.imageAlt || `${service.title} visual showcase`}
+                        width={900}
+                        height={562}
+                        priority={idx === 0}
+                        className="w-full h-full"
+                        imgClassName="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    </Link>
+
                     {isSafeVideoUrl(service.videoUrl) && (
-                      <div className="mt-6 pt-5 border-t border-[#E7E7E7]">
+                      <div>
                         <ResponsiveVideo src={service.videoUrl} title={service.title} />
                       </div>
                     )}

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Plus, Pencil, Trash2, X, Video } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus, Pencil, Trash2, X, Video, Image as ImageIcon } from 'lucide-react';
 import { BuiltInPagesContent, ServiceIconKey, SkillServiceItem } from '../../types';
 import { siteApi } from '../../services/siteApi';
 import { getServiceSlug } from '../../utils/serviceSlug';
 import { getServiceSubPageDetail } from '../../data/servicePageDetails';
 import { VideoUploadField } from './VideoUploadField';
+import { ImageUploadField } from './ImageUploadField';
+import { resolveServiceImage } from '../../utils/serviceImages';
 
 interface AdminSkillsTabProps {
   skills: SkillServiceItem[];
@@ -22,6 +24,7 @@ interface SkillFormState {
   skillsText: string;
   deliverablesText: string;
   icon: ServiceIconKey;
+  imageUrl: string;
   videoUrl: string;
 }
 
@@ -32,6 +35,7 @@ const EMPTY_FORM: SkillFormState = {
   skillsText: '',
   deliverablesText: '',
   icon: 'layers',
+  imageUrl: '',
   videoUrl: '',
 };
 
@@ -61,6 +65,7 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
       skillsText: svc.skills.join(', '),
       deliverablesText: svc.deliverables.join('\n'),
       icon: svc.icon,
+      imageUrl: svc.imageUrl || '',
       videoUrl: svc.videoUrl || '',
     });
     setEditingId(svc.id);
@@ -87,6 +92,7 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
         .map((s) => s.trim())
         .filter(Boolean),
       icon: form.icon,
+      imageUrl: form.imageUrl.trim(),
       videoUrl: form.videoUrl.trim(),
     };
 
@@ -249,7 +255,16 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
             />
           </div>
 
-          <div className="pt-2 border-t border-[#E7E7E7]">
+          <div className="pt-2 border-t border-[#E7E7E7] space-y-4">
+            <ImageUploadField
+              label="Service Showcase Image (Displayed on /services — Auto-WebP Compressed)"
+              value={form.imageUrl}
+              folder="skills"
+              onChange={(url) => setForm((p) => ({ ...p, imageUrl: url }))}
+              onNotify={onNotify}
+              compact
+            />
+
             <VideoUploadField
               label="Service Demo / Explainer Video (Optional)"
               value={form.videoUrl}
@@ -286,14 +301,24 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
           >
             <div>
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-[11px] font-mono uppercase text-[#E50914] font-bold">
-                    {svc.icon}
-                  </span>
-                  <h3 className="text-base font-bold text-[#171717]">{svc.title}</h3>
-                  <p className="text-[11px] font-mono text-[#626262] mt-0.5 break-all">
-                    /services/{getServiceSlug(svc)}
-                  </p>
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-20 h-14 rounded-lg overflow-hidden border border-[#E7E7E7] bg-[#F8F9FB] shrink-0">
+                    <img
+                      src={resolveServiceImage(svc)}
+                      alt={svc.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-mono uppercase text-[#E50914] font-bold">
+                      {svc.icon}
+                    </span>
+                    <h3 className="text-base font-bold text-[#171717] truncate">{svc.title}</h3>
+                    <p className="text-[11px] font-mono text-[#626262] mt-0.5 break-all">
+                      /services/{getServiceSlug(svc)}
+                    </p>
+                  </div>
                 </div>
 
                 {confirmDeleteId === svc.id ? (
@@ -353,6 +378,11 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
                   {(getServiceSubPageDetail(svc, pagesContent?.serviceDetails).offerings || []).length}{' '}
                   services on page
                 </span>
+                {svc.imageUrl && (
+                  <span className="inline-flex items-center gap-1 text-[#171717] font-semibold">
+                    <ImageIcon className="w-3 h-3 text-[#E50914]" /> Custom Image
+                  </span>
+                )}
                 {svc.videoUrl && (
                   <span className="inline-flex items-center gap-1 text-[#E50914] font-semibold">
                     <Video className="w-3 h-3" /> Video
