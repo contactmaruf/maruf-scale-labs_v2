@@ -7,6 +7,7 @@ import type {
   ContactMessage,
   CustomPage,
   CustomPageSection,
+  FounderSkillCategory,
   ProjectItem,
   SeoSettings,
   SiteBootstrapData,
@@ -478,6 +479,69 @@ function sanitizeBlogCategory(raw: unknown, fallback: BlogCategory = 'AI & Autom
 const LEGACY_PRIVACY_PREFIX = 'Maruf Scale Labs respects client confidentiality. Information submitted through our inquiries';
 const LEGACY_TERMS_PREFIX = 'All project engagements entered into with Maruf Scale Labs are governed by mutual statements of work (SOW)';
 
+function sanitizeFounderSkillCategories(
+  raw: unknown,
+  fallback: FounderSkillCategory[]
+): FounderSkillCategory[] {
+  if (!Array.isArray(raw)) return fallback;
+  const cleaned = raw
+    .slice(0, 12)
+    .map((item, idx) => {
+      const cat = (item || {}) as Partial<FounderSkillCategory>;
+      const title = String(cat.title || '').trim().slice(0, 140);
+      const summary = String(cat.summary || '').trim().slice(0, 800);
+      const items = Array.isArray(cat.items)
+        ? cat.items
+            .slice(0, 24)
+            .map((entry) => String(entry || '').trim().slice(0, 120))
+            .filter(Boolean)
+        : [];
+      return {
+        id:
+          typeof cat.id === 'string' && cat.id.trim()
+            ? cat.id.trim().slice(0, 60)
+            : `cat-${idx + 1}`,
+        title,
+        summary,
+        items,
+      };
+    })
+    .filter((cat) => cat.title);
+  return cleaned.length > 0 ? cleaned : fallback;
+}
+
+function sanitizeFounderProfile(
+  raw: unknown,
+  fallback: NonNullable<BuiltInPagesContent['about']['founderProfile']>
+): NonNullable<BuiltInPagesContent['about']['founderProfile']> {
+  if (!raw || typeof raw !== 'object') {
+    return structuredClone(fallback);
+  }
+  const cleanStr = (val: unknown, fb: string, maxLen = 600): string =>
+    typeof val === 'string' && val.trim() ? val.trim().slice(0, maxLen) : fb;
+  const f = raw as Partial<NonNullable<BuiltInPagesContent['about']['founderProfile']>>;
+  return {
+    roleTitle: cleanStr(f.roleTitle, fallback.roleTitle, 140),
+    education: cleanStr(f.education, fallback.education, 200),
+    location: cleanStr(f.location, fallback.location, 140),
+    phone: cleanStr(f.phone, fallback.phone, 60),
+    email: cleanStr(f.email, fallback.email, 180),
+    whatsappUrl: f.whatsappUrl !== undefined ? sanitizeSafeUrl(f.whatsappUrl) : fallback.whatsappUrl || '',
+    facebookUrl: f.facebookUrl !== undefined ? sanitizeSafeUrl(f.facebookUrl) : fallback.facebookUrl || '',
+    introEyebrow: cleanStr(f.introEyebrow, fallback.introEyebrow, 100),
+    introHeading: cleanStr(f.introHeading, fallback.introHeading, 200),
+    introParagraphs: sanitizeParagraphList(f.introParagraphs, fallback.introParagraphs),
+    skillCategories: sanitizeFounderSkillCategories(f.skillCategories, fallback.skillCategories),
+    storyEyebrow: cleanStr(f.storyEyebrow, fallback.storyEyebrow, 100),
+    storyHeading: cleanStr(f.storyHeading, fallback.storyHeading, 200),
+    storyParagraphs: sanitizeParagraphList(f.storyParagraphs, fallback.storyParagraphs),
+    ctaHeading: cleanStr(f.ctaHeading, fallback.ctaHeading, 180),
+    ctaSubtitle: cleanStr(f.ctaSubtitle, fallback.ctaSubtitle, 600),
+    seoTitle: cleanStr(f.seoTitle, fallback.seoTitle || '', 140),
+    seoDescription: cleanStr(f.seoDescription, fallback.seoDescription || '', 320),
+  };
+}
+
 function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesContent {
   const def = structuredClone(DEFAULT_PAGES_CONTENT);
   if (!raw || typeof raw !== 'object') {
@@ -509,7 +573,11 @@ function mergePagesContent(raw?: Partial<BuiltInPagesContent>): BuiltInPagesCont
 
   return {
     home: { ...def.home, ...(raw.home || {}) },
-    about: { ...def.about, ...(raw.about || {}) },
+    about: {
+      ...def.about,
+      ...(raw.about || {}),
+      founderProfile: sanitizeFounderProfile(raw.about?.founderProfile, def.about.founderProfile!),
+    },
     services: { ...def.services, ...(raw.services || {}) },
     portfolio: { ...def.portfolio, ...(raw.portfolio || {}) },
     blog: { ...def.blog, ...(raw.blog || {}) },
@@ -919,6 +987,10 @@ export const store = {
           input.socialLinks?.linkedin !== undefined
             ? sanitizeSafeUrl(input.socialLinks.linkedin)
             : current.socialLinks.linkedin,
+        facebook:
+          input.socialLinks?.facebook !== undefined
+            ? sanitizeSafeUrl(input.socialLinks.facebook)
+            : current.socialLinks.facebook || '',
         github:
           input.socialLinks?.github !== undefined
             ? sanitizeSafeUrl(input.socialLinks.github)
@@ -1384,6 +1456,22 @@ export const store = {
       about: {
         bannerEyebrow: str(input.about?.bannerEyebrow, cur.about.bannerEyebrow, 100),
         bannerHeading: str(input.about?.bannerHeading, cur.about.bannerHeading, 200),
+        founderEyebrow: str(input.about?.founderEyebrow, cur.about.founderEyebrow || 'MEET THE FOUNDER', 80),
+        founderName: str(input.about?.founderName, cur.about.founderName || 'Firoj Mahmud Maruf', 120),
+        founderBio: str(
+          input.about?.founderBio,
+          cur.about.founderBio ||
+            'Founder, Maruf Scale Labs | AI Automation, Digital Marketing, Web Dev, SaaS & Brand Design that helps businesses scale | B.Sc. in EEE | Rajshahi, Bangladesh',
+          600
+        ),
+        founderImage:
+          input.about?.founderImage !== undefined
+            ? sanitizeSafeUrl(input.about.founderImage, true)
+            : cur.about.founderImage || '',
+        founderProfile: sanitizeFounderProfile(
+          input.about?.founderProfile,
+          cur.about.founderProfile || DEFAULT_PAGES_CONTENT.about.founderProfile!
+        ),
         valuesEyebrow: str(input.about?.valuesEyebrow, cur.about.valuesEyebrow, 80),
         valuesHeading: str(input.about?.valuesHeading, cur.about.valuesHeading, 180),
         valuesSubtitle: str(input.about?.valuesSubtitle, cur.about.valuesSubtitle, 600),

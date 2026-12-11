@@ -232,6 +232,7 @@ export const DEFAULT_PROFILE_DATA: SiteProfile = {
   operatingHours: '24/7 • 365 Days • Average response time 2hr',
   socialLinks: {
     linkedin: 'https://www.linkedin.com',
+    facebook: '',
     github: 'https://github.com',
     twitter: 'https://x.com',
     youtube: 'https://www.youtube.com',

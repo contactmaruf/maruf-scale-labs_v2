@@ -45,9 +45,12 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
 
     setIsUploadingImage(true);
     try {
-      const publicUrl = await uploadPortfolioAsset(file, 'profile');
+      const publicUrl = await uploadPortfolioAsset(file, 'profile', {
+        maxWidth: 800,
+        quality: 0.85,
+      });
       setForm((prev) => ({ ...prev, profileImage: publicUrl }));
-      onNotify('Profile photo uploaded to portfolio-assets storage. Click Save to publish.');
+      onNotify('Founder / profile photo compressed (WebP 800px) and uploaded to storage. Click Save to publish.');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to upload profile photo.', true);
     } finally {
@@ -174,9 +177,12 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
 
         {/* Profile Image Upload */}
         <div className="pt-2">
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#171717] mb-2">
-            Profile / Founder Image (Upload or URL)
+          <label className="block text-xs font-bold uppercase tracking-wider text-[#171717] mb-1">
+            Profile / Founder Portrait Image (Upload or URL)
           </label>
+          <p className="text-[11px] text-[#626262] mb-2">
+            Auto-compressed to WebP (max 800px, quality 0.85). Also acts as default Founder portrait on /about unless overridden in Pages &amp; Content &rarr; About Page.
+          </p>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="w-20 h-20 rounded-xl border border-[#E7E7E7] bg-[#F8F9FB] overflow-hidden flex items-center justify-center shrink-0">
               {form.profileImage ? (
@@ -293,14 +299,14 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(['linkedin', 'github', 'twitter', 'youtube', 'instagram'] as const).map((key) => (
+          {(['linkedin', 'facebook', 'github', 'twitter', 'youtube', 'instagram'] as const).map((key) => (
             <div key={key}>
               <label className="block text-xs font-bold uppercase tracking-wider text-[#171717] mb-1.5">
                 {key === 'twitter' ? 'X / Twitter URL' : `${key} URL`}
               </label>
               <input
                 type="url"
-                value={form.socialLinks[key]}
+                value={form.socialLinks[key] || ''}
                 onChange={(e) =>
                   setForm((p) => ({
                     ...p,

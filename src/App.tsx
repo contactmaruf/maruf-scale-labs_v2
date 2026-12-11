@@ -10,6 +10,7 @@ import { SiteDataProvider } from './context/SiteDataContext';
 import { RouterNavigationOptions, RouterProvider } from './context/RouterContext';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
+import { FounderProfilePage } from './pages/FounderProfilePage';
 import { ServicesPage } from './pages/ServicesPage';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { BlogPage } from './pages/BlogPage';
@@ -34,6 +35,7 @@ const VALID_ROUTES: PageRoute[] = [
 
 interface ParsedRoute {
   page: PageRoute;
+  aboutSlug: string | null;
   blogSlug: string | null;
   serviceSlug: string | null;
   projectSlug: string | null;
@@ -47,6 +49,7 @@ const parseSegments = (normalized: string): ParsedRoute => {
   if (normalized === '' || normalized === 'home') {
     return {
       page: 'home',
+      aboutSlug: null,
       blogSlug: null,
       serviceSlug: null,
       projectSlug: null,
@@ -55,10 +58,23 @@ const parseSegments = (normalized: string): ParsedRoute => {
   }
 
   const [head, ...rest] = normalized.split('/');
+  if (head === 'about') {
+    const slug = rest.length > 0 ? rest.join('/') : null;
+    return {
+      page: 'about',
+      aboutSlug: slug === 'firoj-mahmud-maruf' ? 'firoj-mahmud-maruf' : null,
+      blogSlug: null,
+      serviceSlug: null,
+      projectSlug: null,
+      customSlug: null,
+    };
+  }
+
   if (head === 'blog') {
     const slug = rest.length > 0 ? rest.join('/') : null;
     return {
       page: 'blog',
+      aboutSlug: null,
       blogSlug: slug || null,
       serviceSlug: null,
       projectSlug: null,
@@ -70,6 +86,7 @@ const parseSegments = (normalized: string): ParsedRoute => {
     const slug = rest.length > 0 ? rest.join('/') : null;
     return {
       page: 'services',
+      aboutSlug: null,
       blogSlug: null,
       serviceSlug: slug || null,
       projectSlug: null,
@@ -81,6 +98,7 @@ const parseSegments = (normalized: string): ParsedRoute => {
     const slug = rest.length > 0 ? rest.join('/') : null;
     return {
       page: 'portfolio',
+      aboutSlug: null,
       blogSlug: null,
       serviceSlug: null,
       projectSlug: slug || null,
@@ -91,6 +109,7 @@ const parseSegments = (normalized: string): ParsedRoute => {
   if (head === 'privacy') {
     return {
       page: 'privacy-policy',
+      aboutSlug: null,
       blogSlug: null,
       serviceSlug: null,
       projectSlug: null,
@@ -101,6 +120,7 @@ const parseSegments = (normalized: string): ParsedRoute => {
   if (head === 'terms') {
     return {
       page: 'terms-of-service',
+      aboutSlug: null,
       blogSlug: null,
       serviceSlug: null,
       projectSlug: null,
@@ -111,6 +131,7 @@ const parseSegments = (normalized: string): ParsedRoute => {
   if (head !== 'custom' && VALID_ROUTES.includes(head as PageRoute)) {
     return {
       page: head as PageRoute,
+      aboutSlug: null,
       blogSlug: null,
       serviceSlug: null,
       projectSlug: null,
@@ -120,6 +141,7 @@ const parseSegments = (normalized: string): ParsedRoute => {
 
   return {
     page: 'custom',
+    aboutSlug: null,
     blogSlug: null,
     serviceSlug: null,
     projectSlug: null,
@@ -129,6 +151,10 @@ const parseSegments = (normalized: string): ParsedRoute => {
 
 const buildPath = (page: PageRoute, optionOrSlug?: string): string => {
   if (page === 'home') return '/';
+  if (page === 'about') {
+    const slug = normalizeSegment(optionOrSlug || '');
+    return slug ? `/about/${slug}` : '/about';
+  }
   if (page === 'blog') {
     const slug = normalizeSegment(optionOrSlug || '');
     return slug ? `/blog/${slug}` : '/blog';
@@ -161,6 +187,7 @@ const resolveRouteFromLocation = (): ParsedRoute => {
   if (rawPath === '/' || rawPath === '') {
     return {
       page: 'home',
+      aboutSlug: null,
       blogSlug: null,
       serviceSlug: null,
       projectSlug: null,
@@ -174,6 +201,7 @@ const resolveRouteFromLocation = (): ParsedRoute => {
 export const App: React.FC = () => {
   const initial = resolveRouteFromLocation();
   const [currentPage, setCurrentPage] = useState<PageRoute>(initial.page);
+  const [activeAboutSlug, setActiveAboutSlug] = useState<string | null>(initial.aboutSlug);
   const [activeBlogSlug, setActiveBlogSlug] = useState<string | null>(initial.blogSlug);
   const [activeServiceSlug, setActiveServiceSlug] = useState<string | null>(initial.serviceSlug);
   const [activeProjectSlug, setActiveProjectSlug] = useState<string | null>(initial.projectSlug);
@@ -193,7 +221,8 @@ export const App: React.FC = () => {
       const resolved = resolveRouteFromLocation();
       const cleanPath = buildPath(
         resolved.page,
-        resolved.blogSlug ||
+        resolved.aboutSlug ||
+          resolved.blogSlug ||
           resolved.serviceSlug ||
           resolved.projectSlug ||
           resolved.customSlug ||
@@ -226,6 +255,7 @@ export const App: React.FC = () => {
           return;
         }
         setCurrentPage('custom');
+        setActiveAboutSlug(null);
         setActiveCustomSlug(slug);
         setActiveBlogSlug(null);
         setActiveServiceSlug(null);
@@ -235,9 +265,24 @@ export const App: React.FC = () => {
         return;
       }
 
+      if (page === 'about') {
+        const slug = normalizeSegment(optionOrSlug || '');
+        const resolvedSlug = slug === 'firoj-mahmud-maruf' ? 'firoj-mahmud-maruf' : null;
+        setCurrentPage('about');
+        setActiveAboutSlug(resolvedSlug);
+        setActiveBlogSlug(null);
+        setActiveServiceSlug(null);
+        setActiveProjectSlug(null);
+        setActiveCustomSlug(null);
+        pushCleanPath(buildPath('about', resolvedSlug || undefined));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       if (page === 'services') {
         const slug = normalizeSegment(optionOrSlug || '');
         setCurrentPage('services');
+        setActiveAboutSlug(null);
         setActiveServiceSlug(slug || null);
         setActiveBlogSlug(null);
         setActiveProjectSlug(null);
@@ -250,6 +295,7 @@ export const App: React.FC = () => {
       if (page === 'portfolio') {
         const slug = normalizeSegment(optionOrSlug || '');
         setCurrentPage('portfolio');
+        setActiveAboutSlug(null);
         setActiveProjectSlug(slug || null);
         setActiveBlogSlug(null);
         setActiveServiceSlug(null);
@@ -262,6 +308,7 @@ export const App: React.FC = () => {
       if (page === 'blog') {
         const slug = normalizeSegment(optionOrSlug || '');
         setCurrentPage('blog');
+        setActiveAboutSlug(null);
         setActiveBlogSlug(slug || null);
         setActiveServiceSlug(null);
         setActiveProjectSlug(null);
@@ -277,6 +324,7 @@ export const App: React.FC = () => {
 
       const nextPage: PageRoute = VALID_ROUTES.includes(page) ? page : 'home';
       setCurrentPage(nextPage);
+      setActiveAboutSlug(null);
       setActiveBlogSlug(null);
       setActiveServiceSlug(null);
       setActiveProjectSlug(null);
@@ -292,6 +340,10 @@ export const App: React.FC = () => {
       const resolved = parseSegments(normalizeSegment(to));
       if (resolved.page === 'contact') {
         navigateTo('contact', options?.contactService);
+        return;
+      }
+      if (resolved.page === 'about') {
+        navigateTo('about', resolved.aboutSlug || undefined);
         return;
       }
       if (resolved.page === 'services') {
@@ -329,6 +381,7 @@ export const App: React.FC = () => {
       }
       const resolved = resolveRouteFromLocation();
       setCurrentPage((prev) => (prev === resolved.page ? prev : resolved.page));
+      setActiveAboutSlug((prev) => (prev === resolved.aboutSlug ? prev : resolved.aboutSlug));
       setActiveBlogSlug((prev) => (prev === resolved.blogSlug ? prev : resolved.blogSlug));
       setActiveServiceSlug((prev) => (prev === resolved.serviceSlug ? prev : resolved.serviceSlug));
       setActiveProjectSlug((prev) => (prev === resolved.projectSlug ? prev : resolved.projectSlug));
@@ -346,7 +399,11 @@ export const App: React.FC = () => {
       case 'home':
         return <HomePage onNavigate={navigateTo} />;
       case 'about':
-        return <AboutPage onNavigate={navigateTo} />;
+        return activeAboutSlug === 'firoj-mahmud-maruf' ? (
+          <FounderProfilePage onNavigate={navigateTo} />
+        ) : (
+          <AboutPage onNavigate={navigateTo} />
+        );
       case 'services':
         return <ServicesPage onNavigate={navigateTo} activeSlug={activeServiceSlug} />;
       case 'portfolio':
@@ -382,7 +439,12 @@ export const App: React.FC = () => {
   const isAdminRoute = currentPage === 'admin';
   const currentPathname = buildPath(
     currentPage,
-    activeBlogSlug || activeServiceSlug || activeProjectSlug || activeCustomSlug || undefined
+    activeAboutSlug ||
+      activeBlogSlug ||
+      activeServiceSlug ||
+      activeProjectSlug ||
+      activeCustomSlug ||
+      undefined
   );
 
   return (
@@ -391,6 +453,7 @@ export const App: React.FC = () => {
         <SiteDataProvider>
           <HeadAndTrackingManager
             currentPage={currentPage}
+            activeAboutSlug={activeAboutSlug}
             activeBlogSlug={activeBlogSlug}
             activeServiceSlug={activeServiceSlug}
             activeProjectSlug={activeProjectSlug}
@@ -414,7 +477,7 @@ export const App: React.FC = () => {
               <main className="flex-grow">
                 <AnimatePresence mode="wait">
                   <motion.div
-                    key={`${currentPage}-${activeBlogSlug || activeServiceSlug || activeProjectSlug || activeCustomSlug || 'index'}`}
+                    key={`${currentPage}-${activeAboutSlug || activeBlogSlug || activeServiceSlug || activeProjectSlug || activeCustomSlug || 'index'}`}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}

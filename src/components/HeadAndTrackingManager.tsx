@@ -12,6 +12,7 @@ import {
 
 interface HeadAndTrackingManagerProps {
   currentPage: PageRoute;
+  activeAboutSlug?: string | null;
   activeBlogSlug: string | null;
   activeServiceSlug: string | null;
   activeProjectSlug: string | null;
@@ -20,6 +21,7 @@ interface HeadAndTrackingManagerProps {
 
 const MANAGED_ATTR = 'data-msl-managed';
 const TRACKING_ATTR = 'data-msl-tracking';
+const PERSON_SCHEMA_ATTR = 'data-msl-person-schema';
 
 function upsertMeta(attrName: 'name' | 'property', key: string, content: string) {
   const selector = `meta[${attrName}="${key}"]`;
@@ -182,6 +184,7 @@ function appendParsedMarkup(htmlMarkup: string, target: HTMLElement) {
 
 export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
   currentPage,
+  activeAboutSlug = null,
   activeBlogSlug,
   activeServiceSlug,
   activeProjectSlug,
@@ -193,12 +196,21 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
 
   // 1. Sync dynamic SEO tags in <head> for EVERY public route and dynamic entity
   useEffect(() => {
+    document
+      .querySelectorAll(`script[${PERSON_SCHEMA_ATTR}="true"]`)
+      .forEach((node) => node.remove());
+
     if (isAdmin) {
       document.title = `Admin Console — ${profile.brandName}`;
       upsertMeta('name', 'robots', 'noindex, nofollow');
       upsertLink('canonical', '');
       return;
     }
+
+    const isFounderProfile =
+      currentPage === 'about' && activeAboutSlug === 'firoj-mahmud-maruf';
+    const founderProfile = pagesContent.about.founderProfile;
+    const founderName = pagesContent.about.founderName?.trim() || 'Firoj Mahmud Maruf';
 
     const activeService =
       currentPage === 'services' && activeServiceSlug
@@ -222,9 +234,16 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
         ? customPages.find((p) => p.slug === activeCustomSlug)
         : undefined;
 
+    const founderRoleTitle = founderProfile?.roleTitle?.trim() || `Founder, ${profile.brandName}`;
+    const founderSeoTitle =
+      founderProfile?.seoTitle?.trim() || `${founderName} — ${founderRoleTitle}`;
+    const founderSeoDesc =
+      founderProfile?.seoDescription?.trim() ||
+      `Meet ${founderName} (${founderProfile?.education || 'B.Sc. in EEE'}), ${founderRoleTitle}. Bridging AI automation, paid media analytics, brand design, programming, and industrial control systems.`;
+
     const routeTitles: Record<Exclude<PageRoute, 'admin'>, string> = {
       home: seo.metaTitle || `${profile.brandName} — ${profile.headline}`,
-      about: `About — ${profile.brandName}`,
+      about: isFounderProfile ? founderSeoTitle : `About — ${profile.brandName}`,
       services: activeService
         ? `${activeService.title} — Services — ${profile.brandName}`
         : `Services — ${profile.brandName}`,
@@ -244,7 +263,9 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     };
 
     const routeDescriptions: Partial<Record<PageRoute, string>> = {
-      about: pagesContent.about.bannerHeading
+      about: isFounderProfile
+        ? founderSeoDesc.slice(0, 160)
+        : pagesContent.about.bannerHeading
         ? `${pagesContent.about.bannerHeading} — ${profile.bio}`.slice(0, 160)
         : seo.metaDescription,
       services: pagesContent.services.bannerSubtitle || seo.metaDescription,
@@ -283,8 +304,15 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     upsertMeta('name', 'robots', robotsDirective);
 
     const resolvedOgImage =
-      activeBlog?.image || activeProject?.image || seo.ogImage || '';
+      (isFounderProfile
+        ? pagesContent.about.founderImage?.trim() || profile.profileImage?.trim()
+        : '') ||
+      activeBlog?.image ||
+      activeProject?.image ||
+      seo.ogImage ||
+      '';
 
+    upsertMeta('property', 'og:type', isFounderProfile ? 'profile' : 'website');
     upsertMeta('property', 'og:title', resolvedTitle);
     upsertMeta('property', 'og:description', resolvedDescription);
     upsertMeta('property', 'og:image', resolvedOgImage);
@@ -300,6 +328,8 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     const canonicalPath =
       currentPage === 'home'
         ? ''
+        : isFounderProfile
+        ? '/about/firoj-mahmud-maruf'
         : currentPage === 'services' && activeService
         ? `/services/${getServiceSlug(activeService)}`
         : currentPage === 'portfolio' && activeProject
@@ -314,6 +344,57 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     upsertLink('canonical', fullCanonical);
     upsertMeta('property', 'og:url', fullCanonical);
 
+    if (isFounderProfile) {
+      const sameAs = [
+        profile.socialLinks.linkedin,
+        founderProfile?.facebookUrl || profile.socialLinks.facebook,
+        profile.socialLinks.github,
+        profile.socialLinks.youtube,
+        profile.socialLinks.twitter,
+      ]
+        .map((u) => (typeof u === 'string' ? u.trim() : ''))
+        .filter((u) => /^https?:\/\//i.test(u));
+
+      const knowsAbout = (founderProfile?.skillCategories || []).flatMap((cat) => [
+        cat.title,
+        ...cat.items,
+      ]);
+
+      const personSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: founderName,
+        jobTitle: founderRoleTitle,
+        description: pagesContent.about.founderBio || resolvedDescription,
+        url: fullCanonical || undefined,
+        email: founderProfile?.email || profile.email,
+        telephone: founderProfile?.phone || profile.phone,
+        worksFor: {
+          '@type': 'Organization',
+          name: profile.brandName,
+          url: baseCanonical || undefined,
+        },
+        alumniOf: founderProfile?.education
+          ? {
+              '@type': 'EducationalOrganization',
+              name: founderProfile.education,
+            }
+          : undefined,
+        homeLocation: {
+          '@type': 'Place',
+          name: founderProfile?.location || 'Rajshahi, Bangladesh',
+        },
+        sameAs: sameAs.length > 0 ? sameAs : undefined,
+        knowsAbout: knowsAbout.length > 0 ? knowsAbout : undefined,
+      };
+
+      const schemaScript = document.createElement('script');
+      schemaScript.type = 'application/ld+json';
+      schemaScript.setAttribute(PERSON_SCHEMA_ATTR, 'true');
+      schemaScript.textContent = JSON.stringify(personSchema);
+      document.head.appendChild(schemaScript);
+    }
+
     upsertMeta(
       'name',
       'google-site-verification',
@@ -324,8 +405,15 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
       'msvalidate.01',
       extractMetaVerificationToken(tracking.bingVerification)
     );
+
+    return () => {
+      document
+        .querySelectorAll(`script[${PERSON_SCHEMA_ATTR}="true"]`)
+        .forEach((node) => node.remove());
+    };
   }, [
     currentPage,
+    activeAboutSlug,
     activeBlogSlug,
     activeServiceSlug,
     activeProjectSlug,
@@ -335,6 +423,10 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     blogs,
     customPages,
     pagesContent.about.bannerHeading,
+    pagesContent.about.founderName,
+    pagesContent.about.founderBio,
+    pagesContent.about.founderImage,
+    pagesContent.about.founderProfile,
     pagesContent.services.bannerSubtitle,
     pagesContent.portfolio.bannerSubtitle,
     pagesContent.blog.bannerSubtitle,
@@ -343,6 +435,10 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     profile.brandName,
     profile.headline,
     profile.bio,
+    profile.profileImage,
+    profile.email,
+    profile.phone,
+    profile.socialLinks,
     seo,
     tracking.gscVerification,
     tracking.bingVerification,

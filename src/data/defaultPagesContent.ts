@@ -68,6 +68,93 @@ export const DEFAULT_PAGES_CONTENT: BuiltInPagesContent = {
   about: {
     bannerEyebrow: 'About Maruf Scale Labs',
     bannerHeading: 'Built for Growth. Driven by Innovation.',
+    founderEyebrow: 'MEET THE FOUNDER',
+    founderName: 'Firoj Mahmud Maruf',
+    founderBio:
+      'Founder, Maruf Scale Labs | AI Automation, Digital Marketing, Web Dev, SaaS & Brand Design that helps businesses scale | B.Sc. in EEE | Rajshahi, Bangladesh',
+    founderImage: '',
+    founderProfile: {
+      roleTitle: 'Founder, Maruf Scale Labs',
+      education: 'B.Sc. in Electrical & Electronic Engineering (EEE)',
+      location: 'Rajshahi, Bangladesh',
+      phone: '+8801612750504',
+      email: 'contact.maruf26@gmail.com',
+      whatsappUrl: 'https://wa.me/8801612750504',
+      facebookUrl: '',
+      introEyebrow: 'About Me & Multi-Disciplinary Expertise',
+      introHeading: 'Bridging Engineering Rigor, AI Systems, Creative Design, and Growth Marketing',
+      introParagraphs: [
+        'With a Bachelor of Science in Electrical & Electronic Engineering (EEE) from Rajshahi, Bangladesh, my work sits at the intersection of structured engineering systems and modern digital growth. I approach marketing funnels, software products, and creative workflows the same way an engineer approaches a control system: map every signal, eliminate bottlenecks, automate repetitive work, and measure real output.',
+        'Across AI automation, paid media analytics, brand identity, software development, and industrial electrical control, my focus is connecting technical execution directly to measurable commercial results for founders and growing teams.',
+      ],
+      skillCategories: [
+        {
+          id: 'ai-automation',
+          title: 'AI & Automation',
+          summary: 'Practical workflow orchestration and generative media production designed for daily business speed.',
+          items: [
+            'AI Automation & Prompt Engineering',
+            'AI Video Creation',
+            'AI Image Creation',
+          ],
+        },
+        {
+          id: 'brand-creative',
+          title: 'Brand & Creative Design',
+          summary: 'Cohesive visual systems that give businesses instant recognition across web, print, and social channels.',
+          items: [
+            'Adobe Illustrator',
+            'Adobe Photoshop',
+            'Logo & Brand Identity Design',
+          ],
+        },
+        {
+          id: 'paid-media-analytics',
+          title: 'Paid Media & Web Analytics',
+          summary: 'Full-funnel campaign execution paired with reliable server-and-client event attribution.',
+          items: [
+            'Meta Ads',
+            'Google Ads',
+            'High-Converting Ad Content',
+            'Conversion Tracking',
+            'Google Tag Manager (GTM)',
+            'Google Analytics 4 (GA4)',
+          ],
+        },
+        {
+          id: 'programming-computing',
+          title: 'Programming & Quantitative Computing',
+          summary: 'Algorithmic problem solving, systems programming, scripting, and mathematical modeling.',
+          items: ['Python', 'C', 'C++', 'MATLAB'],
+        },
+        {
+          id: 'electrical-industrial',
+          title: 'Electrical Engineering & Industrial Control Systems',
+          summary:
+            'Combines traditional power wiring, circuit protection, and equipment upkeep with smart and industrial control systems (such as PLCs, relays, timers, sensors, and VFDs) to run electrical equipment safely and efficiently.',
+          items: [
+            'Power Wiring & Circuit Protection',
+            'Industrial Control Systems (PLCs)',
+            'Relays, Timers & Sensors',
+            'Variable Frequency Drives (VFDs)',
+            'Equipment Maintenance & Safety',
+          ],
+        },
+      ],
+      storyEyebrow: 'Founder Story & Mission',
+      storyHeading: 'Why I Started Maruf Scale Labs',
+      storyParagraphs: [
+        'Taking a business from an initial idea all the way to reaching real paying customers is a complex, demanding journey. It takes structured planning, cohesive branding, technical execution, conversion tracking, and consistent day-to-day action across dozens of moving parts.',
+        'For many founders and business owners, managing all of that alone is simply not realistic. Some are stretched thin running daily operations and serving existing customers, while others carry genuinely strong business ideas without a clear technical roadmap to build, launch, and scale them effectively.',
+        'I founded Maruf Scale Labs specifically to bridge that gap—turning raw ideas into scalable, revenue-generating systems end-to-end. At the same time, every core capability—AI automation, paid ads, web development, branding, and analytics—is available as a dedicated service for businesses that need focused, reliable execution at any stage of growth.',
+      ],
+      ctaHeading: 'Let’s Turn Your Idea Into a Scalable System',
+      ctaSubtitle:
+        'Whether you need an end-to-end growth partner or specialized execution in AI, paid media, web engineering, or brand design, let’s discuss your roadmap.',
+      seoTitle: 'Firoj Mahmud Maruf — Founder, Maruf Scale Labs',
+      seoDescription:
+        'Meet Firoj Mahmud Maruf (B.Sc. in EEE), Founder of Maruf Scale Labs. Bridging AI automation, paid media analytics, brand design, programming, and industrial control systems.',
+    },
     valuesEyebrow: 'Principles',
     valuesHeading: 'Our Core Values',
     valuesSubtitle:

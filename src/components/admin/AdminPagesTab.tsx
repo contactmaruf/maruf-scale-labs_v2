@@ -17,6 +17,8 @@ import {
   BuiltInPagesContent,
   CustomPage,
   CustomPageSection,
+  FounderProfileContent,
+  FounderSkillCategory,
   PageRoute,
   SkillServiceItem,
   StepCardItem,
@@ -25,7 +27,9 @@ import {
 import { siteApi } from '../../services/siteApi';
 import { getServiceSlug } from '../../utils/serviceSlug';
 import { getServiceSubPageDetail } from '../../data/servicePageDetails';
+import { DEFAULT_PAGES_CONTENT } from '../../data/defaultPagesContent';
 import { VideoUploadField } from './VideoUploadField';
+import { ImageUploadField } from './ImageUploadField';
 import { AdminServiceSubPageEditor } from './AdminServiceSubPageEditor';
 
 interface AdminPagesTabProps {
@@ -65,7 +69,7 @@ const BUILTIN_PAGES_LIST: BuiltInPageMeta[] = [
     title: 'About Page',
     routePath: '/about',
     previewRoute: 'about',
-    summary: 'Banner headings, Core Values grid cards, Approach methodology paragraphs & Closing CTA',
+    summary: 'Banner headings, Meet the Founder spotlight, Core Values, Approach methodology & Closing CTA',
   },
   {
     key: 'services',
@@ -861,6 +865,458 @@ export const AdminPagesTab: React.FC<AdminPagesTabProps> = ({
                 </div>
               </div>
             </div>
+
+            <div className="bg-white border border-[#E7E7E7] rounded-xl p-5 space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                Meet the Founder Spotlight
+              </h3>
+              <p className="text-[11px] text-[#626262]">
+                Displays directly on /about. Portrait photos are automatically compressed to WebP (max 800px) and saved to Supabase Storage.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-[#171717] mb-1">
+                    Eyebrow / Badge
+                  </label>
+                  <input
+                    type="text"
+                    value={builtInDraft.about.founderEyebrow ?? 'MEET THE FOUNDER'}
+                    onChange={(e) =>
+                      setBuiltInDraft((p) => ({
+                        ...p,
+                        about: { ...p.about, founderEyebrow: e.target.value },
+                      }))
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#171717] mb-1">
+                    Founder Name
+                  </label>
+                  <input
+                    type="text"
+                    value={builtInDraft.about.founderName ?? 'Firoj Mahmud Maruf'}
+                    onChange={(e) =>
+                      setBuiltInDraft((p) => ({
+                        ...p,
+                        about: { ...p.about, founderName: e.target.value },
+                      }))
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-[#171717] mb-1">
+                    Short Bio / Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={
+                      builtInDraft.about.founderBio ??
+                      'Founder, Maruf Scale Labs | AI Automation, Digital Marketing, Web Dev, SaaS & Brand Design that helps businesses scale | B.Sc. in EEE | Rajshahi, Bangladesh'
+                    }
+                    onChange={(e) =>
+                      setBuiltInDraft((p) => ({
+                        ...p,
+                        about: { ...p.about, founderBio: e.target.value },
+                      }))
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                  />
+                </div>
+                <div className="md:col-span-2 pt-2 border-t border-[#E7E7E7]">
+                  <ImageUploadField
+                    label="Founder Portrait Image"
+                    value={builtInDraft.about.founderImage || ''}
+                    folder="profile"
+                    maxWidth={800}
+                    quality={0.85}
+                    uploadButtonLabel="Upload Portrait Photo"
+                    helperText="Auto-compressed to WebP (max 800px, quality 0.85) • PNG, JPG, WEBP"
+                    onChange={(url) =>
+                      setBuiltInDraft((p) => ({
+                        ...p,
+                        about: { ...p.about, founderImage: url },
+                      }))
+                    }
+                    onNotify={onNotify}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Dedicated Founder Profile Page (/about/firoj-mahmud-maruf) */}
+            {(() => {
+              const fpDefaults = DEFAULT_PAGES_CONTENT.about.founderProfile!;
+              const fp: FounderProfileContent = {
+                ...fpDefaults,
+                ...(builtInDraft.about.founderProfile || {}),
+                introParagraphs:
+                  builtInDraft.about.founderProfile?.introParagraphs || fpDefaults.introParagraphs,
+                skillCategories:
+                  builtInDraft.about.founderProfile?.skillCategories || fpDefaults.skillCategories,
+                storyParagraphs:
+                  builtInDraft.about.founderProfile?.storyParagraphs || fpDefaults.storyParagraphs,
+              };
+              const updateFp = (patch: Partial<FounderProfileContent>) =>
+                setBuiltInDraft((p) => ({
+                  ...p,
+                  about: {
+                    ...p.about,
+                    founderProfile: {
+                      ...fpDefaults,
+                      ...(p.about.founderProfile || {}),
+                      ...patch,
+                    },
+                  },
+                }));
+
+              return (
+                <div className="bg-white border border-[#E7E7E7] rounded-xl p-5 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E7E7] pb-3">
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                        Dedicated Founder Profile Page (/about/firoj-mahmud-maruf)
+                      </h3>
+                      <p className="text-[11px] text-[#626262] mt-0.5">
+                        Controls the full biography, contact links, categorized skills, founder story, and SEO tags on /about/firoj-mahmud-maruf.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onPreviewRoute('about', 'firoj-mahmud-maruf')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E7E7E7] bg-[#F8F9FB] hover:border-[#E50914] text-xs font-semibold text-[#171717] cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#E50914]" />
+                      <span>Preview Profile Page</span>
+                    </button>
+                  </div>
+
+                  {/* Hero Identity & Direct Contact */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Role Title
+                      </label>
+                      <input
+                        type="text"
+                        value={fp.roleTitle}
+                        onChange={(e) => updateFp({ roleTitle: e.target.value })}
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Education Credential
+                      </label>
+                      <input
+                        type="text"
+                        value={fp.education}
+                        onChange={(e) => updateFp({ education: e.target.value })}
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Location
+                      </label>
+                      <input
+                        type="text"
+                        value={fp.location}
+                        onChange={(e) => updateFp({ location: e.target.value })}
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Direct Phone / WhatsApp
+                      </label>
+                      <input
+                        type="text"
+                        value={fp.phone}
+                        onChange={(e) => updateFp({ phone: e.target.value })}
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Direct Email
+                      </label>
+                      <input
+                        type="email"
+                        value={fp.email}
+                        onChange={(e) => updateFp({ email: e.target.value })}
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        WhatsApp Link (Optional Override)
+                      </label>
+                      <input
+                        type="url"
+                        value={fp.whatsappUrl || ''}
+                        onChange={(e) => updateFp({ whatsappUrl: e.target.value })}
+                        placeholder="https://wa.me/8801612750504"
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-xs font-mono"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Facebook URL (Optional Override — otherwise uses Site &amp; Profile Facebook URL)
+                      </label>
+                      <input
+                        type="url"
+                        value={fp.facebookUrl || ''}
+                        onChange={(e) => updateFp({ facebookUrl: e.target.value })}
+                        placeholder="https://facebook.com/..."
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Multi-Disciplinary Intro */}
+                  <div className="pt-3 border-t border-[#E7E7E7] space-y-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
+                      About Me &amp; Multi-Disciplinary Intro
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#171717] mb-1">
+                          Section Eyebrow
+                        </label>
+                        <input
+                          type="text"
+                          value={fp.introEyebrow}
+                          onChange={(e) => updateFp({ introEyebrow: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#171717] mb-1">
+                          Section Heading
+                        </label>
+                        <input
+                          type="text"
+                          value={fp.introHeading}
+                          onChange={(e) => updateFp({ introHeading: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Introduction Paragraphs (separate paragraphs with a blank line)
+                      </label>
+                      <textarea
+                        rows={5}
+                        value={fp.introParagraphs.join('\n\n')}
+                        onChange={(e) =>
+                          updateFp({
+                            introParagraphs: e.target.value
+                              .split(/\n\s*\n/)
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Categorized Skill Cards */}
+                  <div className="pt-3 border-t border-[#E7E7E7] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
+                        Categorized Skill Cards ({fp.skillCategories.length})
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateFp({
+                            skillCategories: [
+                              ...fp.skillCategories,
+                              {
+                                id: `cat-${Date.now().toString(36)}`,
+                                title: 'New Skill Domain',
+                                summary: '',
+                                items: ['Skill 1', 'Skill 2'],
+                              },
+                            ],
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#E50914] hover:underline cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Category
+                      </button>
+                    </div>
+                    <div className="space-y-3">
+                      {fp.skillCategories.map((cat, cIdx) => {
+                        const updateCat = (patch: Partial<FounderSkillCategory>) => {
+                          const next = [...fp.skillCategories];
+                          next[cIdx] = { ...next[cIdx], ...patch };
+                          updateFp({ skillCategories: next });
+                        };
+                        return (
+                          <div
+                            key={cat.id || cIdx}
+                            className="p-3.5 rounded-lg bg-[#F8F9FB] border border-[#E7E7E7] space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <input
+                                type="text"
+                                value={cat.title}
+                                onChange={(e) => updateCat({ title: e.target.value })}
+                                placeholder="Category Title"
+                                className="flex-1 px-3 py-1.5 rounded border border-[#E7E7E7] bg-white text-sm font-semibold"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateFp({
+                                    skillCategories: fp.skillCategories.filter((_, i) => i !== cIdx),
+                                  })
+                                }
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                aria-label="Delete skill category"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                            <input
+                              type="text"
+                              value={cat.summary || ''}
+                              onChange={(e) => updateCat({ summary: e.target.value })}
+                              placeholder="Short category summary"
+                              className="w-full px-3 py-1.5 rounded border border-[#E7E7E7] bg-white text-xs"
+                            />
+                            <div>
+                              <label className="block text-[11px] font-semibold text-[#626262] mb-1">
+                                Skills / Badges (comma or newline separated)
+                              </label>
+                              <textarea
+                                rows={2}
+                                value={cat.items.join(', ')}
+                                onChange={(e) =>
+                                  updateCat({
+                                    items: e.target.value
+                                      .split(/[,\n]+/)
+                                      .map((s) => s.trim())
+                                      .filter(Boolean),
+                                  })
+                                }
+                                className="w-full px-3 py-1.5 rounded border border-[#E7E7E7] bg-white text-xs"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Why I Started Maruf Scale Labs */}
+                  <div className="pt-3 border-t border-[#E7E7E7] space-y-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
+                      Why I Started Maruf Scale Labs (Story &amp; CTA)
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#171717] mb-1">
+                          Story Eyebrow
+                        </label>
+                        <input
+                          type="text"
+                          value={fp.storyEyebrow}
+                          onChange={(e) => updateFp({ storyEyebrow: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#171717] mb-1">
+                          Story Heading
+                        </label>
+                        <input
+                          type="text"
+                          value={fp.storyHeading}
+                          onChange={(e) => updateFp({ storyHeading: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        Founder Story Paragraphs (separate paragraphs with a blank line)
+                      </label>
+                      <textarea
+                        rows={6}
+                        value={fp.storyParagraphs.join('\n\n')}
+                        onChange={(e) =>
+                          updateFp({
+                            storyParagraphs: e.target.value
+                              .split(/\n\s*\n/)
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#171717] mb-1">
+                          Profile Closing CTA Heading
+                        </label>
+                        <input
+                          type="text"
+                          value={fp.ctaHeading}
+                          onChange={(e) => updateFp({ ctaHeading: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#171717] mb-1">
+                          Profile Closing CTA Subtitle
+                        </label>
+                        <input
+                          type="text"
+                          value={fp.ctaSubtitle}
+                          onChange={(e) => updateFp({ ctaSubtitle: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SEO Settings for /about/firoj-mahmud-maruf */}
+                  <div className="pt-3 border-t border-[#E7E7E7] grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        SEO Page Title (&lt;title&gt;)
+                      </label>
+                      <input
+                        type="text"
+                        value={fp.seoTitle || ''}
+                        onChange={(e) => updateFp({ seoTitle: e.target.value })}
+                        placeholder="Firoj Mahmud Maruf — Founder, Maruf Scale Labs"
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#171717] mb-1">
+                        SEO Meta Description
+                      </label>
+                      <input
+                        type="text"
+                        value={fp.seoDescription || ''}
+                        onChange={(e) => updateFp({ seoDescription: e.target.value })}
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#E7E7E7] text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="bg-white border border-[#E7E7E7] rounded-xl p-5 space-y-4">
               <div className="flex items-center justify-between">

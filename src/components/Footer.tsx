@@ -27,6 +27,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const brandTokens = profile.brandName.trim().split(' ');
   const socialEntries = [
     { label: 'LinkedIn', url: profile.socialLinks.linkedin },
+    { label: 'Facebook', url: profile.socialLinks.facebook },
     { label: 'GitHub', url: profile.socialLinks.github },
     { label: 'X', url: profile.socialLinks.twitter },
     { label: 'YouTube', url: profile.socialLinks.youtube },

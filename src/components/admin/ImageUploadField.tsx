@@ -30,6 +30,9 @@ interface ImageUploadFieldProps {
   onNotify: (msg: string, isError?: boolean) => void;
   compact?: boolean;
   uploadButtonLabel?: string;
+  maxWidth?: number;
+  quality?: number;
+  helperText?: string;
 }
 
 export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
@@ -42,6 +45,9 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
   onNotify,
   compact = false,
   uploadButtonLabel = 'Upload Image from Device',
+  maxWidth,
+  quality,
+  helperText,
 }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -57,7 +63,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
 
     setIsUploading(true);
     try {
-      const publicUrl = await uploadPortfolioAsset(file, folder);
+      const publicUrl = await uploadPortfolioAsset(file, folder, { maxWidth, quality });
       onChange(publicUrl);
       onNotify('Image optimized (WebP) and uploaded to portfolio-assets storage.');
     } catch (err) {
@@ -101,7 +107,8 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
         </label>
 
         <span className="text-[11px] text-[#626262]">
-          Auto-compressed to WebP (max 1200px) &bull; PNG, JPG, WEBP, GIF
+          {helperText ||
+            `Auto-compressed to WebP (max ${maxWidth ?? 1200}px) \u2022 PNG, JPG, WEBP, GIF`}
         </span>
       </div>
 

@@ -113,10 +113,39 @@ export interface ServiceSubPageDetail {
 
 export interface SocialLinks {
   linkedin: string;
+  facebook?: string;
   github: string;
   twitter: string;
   youtube: string;
   instagram: string;
+}
+
+export interface FounderSkillCategory {
+  id: string;
+  title: string;
+  summary?: string;
+  items: string[];
+}
+
+export interface FounderProfileContent {
+  roleTitle: string;
+  education: string;
+  location: string;
+  phone: string;
+  email: string;
+  whatsappUrl?: string;
+  facebookUrl?: string;
+  introEyebrow: string;
+  introHeading: string;
+  introParagraphs: string[];
+  skillCategories: FounderSkillCategory[];
+  storyEyebrow: string;
+  storyHeading: string;
+  storyParagraphs: string[];
+  ctaHeading: string;
+  ctaSubtitle: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface SiteProfile {
@@ -174,6 +203,11 @@ export interface BuiltInPagesContent {
   about: {
     bannerEyebrow: string;
     bannerHeading: string;
+    founderEyebrow?: string;
+    founderName?: string;
+    founderBio?: string;
+    founderImage?: string;
+    founderProfile?: FounderProfileContent;
     valuesEyebrow: string;
     valuesHeading: string;
     valuesSubtitle: string;

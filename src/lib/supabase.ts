@@ -65,6 +65,11 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB uploaded limit
 const MAX_IMAGE_WIDTH = 1200;
 const WEBP_QUALITY = 0.8;
 
+export interface ImageCompressionOptions {
+  maxWidth?: number;
+  quality?: number;
+}
+
 export type ImageAssetFolder = 'profile' | 'projects' | 'seo' | 'blogs' | 'skills' | 'services';
 
 const IMAGE_EXT_TO_MIME: Record<string, string> = {
@@ -129,7 +134,9 @@ function loadImageViaElement(file: File): Promise<{
 
 async function compressImageToWebP(
   file: File,
-  sourceMime: string
+  sourceMime: string,
+  maxImageWidth = MAX_IMAGE_WIDTH,
+  webpQuality = WEBP_QUALITY
 ): Promise<{ blob: Blob; ext: string; mimeType: string }> {
   // Preserve GIF animations untouched
   if (sourceMime === 'image/gif' || typeof document === 'undefined') {
@@ -139,9 +146,9 @@ async function compressImageToWebP(
   try {
     const drawable = await loadDrawableImage(file);
     try {
-      const srcWidth = drawable.width || MAX_IMAGE_WIDTH;
+      const srcWidth = drawable.width || maxImageWidth;
       const srcHeight = drawable.height || Math.round((srcWidth * 9) / 16);
-      const scale = srcWidth > MAX_IMAGE_WIDTH ? MAX_IMAGE_WIDTH / srcWidth : 1;
+      const scale = srcWidth > maxImageWidth ? maxImageWidth / srcWidth : 1;
       const targetWidth = Math.max(1, Math.round(srcWidth * scale));
       const targetHeight = Math.max(1, Math.round(srcHeight * scale));
 
@@ -163,12 +170,12 @@ async function compressImageToWebP(
       drawable.draw(ctx, targetWidth, targetHeight);
 
       const webpBlob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob((b) => resolve(b), 'image/webp', WEBP_QUALITY);
+        canvas.toBlob((b) => resolve(b), 'image/webp', webpQuality);
       });
 
       if (webpBlob && webpBlob.size > 0 && webpBlob.type === 'image/webp') {
         // Keep WebP unless the file was already WebP at valid width and re-encoding enlarged it
-        if (sourceMime !== 'image/webp' || srcWidth > MAX_IMAGE_WIDTH || webpBlob.size <= file.size) {
+        if (sourceMime !== 'image/webp' || srcWidth > maxImageWidth || webpBlob.size <= file.size) {
           return {
             blob: webpBlob,
             ext: 'webp',
@@ -192,7 +199,8 @@ async function compressImageToWebP(
 
 export async function uploadPortfolioAsset(
   file: File,
-  folder: ImageAssetFolder
+  folder: ImageAssetFolder,
+  options?: ImageCompressionOptions
 ): Promise<string> {
   if (!supabase || !isSupabaseConfigured) {
     throw new Error(
@@ -214,7 +222,12 @@ export async function uploadPortfolioAsset(
     throw new Error('Source image file size must be 12 MB or less.');
   }
 
-  const compressed = await compressImageToWebP(file, resolvedMime);
+  const compressed = await compressImageToWebP(
+    file,
+    resolvedMime,
+    options?.maxWidth ?? MAX_IMAGE_WIDTH,
+    options?.quality ?? WEBP_QUALITY
+  );
 
   if (compressed.blob.size > MAX_UPLOAD_BYTES) {
     throw new Error('Compressed image size still exceeds 5 MB. Please choose a smaller image.');

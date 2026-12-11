@@ -282,6 +282,7 @@ export default async function handler(_req, res) {
   // 1. Core static routes
   addRoute('/', { lastmod: settingsUpdated, changefreq: 'weekly', priority: '1.0' });
   addRoute('/about', { lastmod: settingsUpdated, changefreq: 'monthly', priority: '0.8' });
+  addRoute('/about/firoj-mahmud-maruf', { lastmod: settingsUpdated, changefreq: 'monthly', priority: '0.8' });
   addRoute('/services', { lastmod: settingsUpdated, changefreq: 'weekly', priority: '0.9' });
   addRoute('/portfolio', { lastmod: latestProjectDate, changefreq: 'weekly', priority: '0.9' });
   addRoute('/blog', { lastmod: settingsUpdated, changefreq: 'weekly', priority: '0.8' });
