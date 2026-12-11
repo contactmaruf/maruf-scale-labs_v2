@@ -21,6 +21,12 @@ import { BLOG_POSTS } from '../src/data/blogPosts';
 import { getServiceSlug, slugifyServiceTitle } from '../src/utils/serviceSlug';
 import { sanitizeServiceDetailsMap } from '../src/data/servicePageDetails';
 import {
+  extractGa4Id,
+  extractGtmId,
+  extractMetaPixelId,
+  extractMetaVerificationToken,
+} from '../src/utils/trackingParsers';
+import {
   getAnonSupabase,
   getAuthedSupabase,
   isServerSupabaseConfigured,
@@ -561,9 +567,21 @@ function mergeSeo(raw?: Partial<SeoSettings> | null): SeoSettings {
 
 function mergeTracking(raw?: Partial<TrackingSettings> | null): TrackingSettings {
   const t = raw && typeof raw === 'object' ? raw : {};
-  return {
+  const merged = {
     ...DEFAULT_TRACKING,
     ...t,
+  };
+  return {
+    ...merged,
+    gtmId: merged.gtmId ? extractGtmId(merged.gtmId) || merged.gtmId : '',
+    ga4Id: merged.ga4Id ? extractGa4Id(merged.ga4Id) || merged.ga4Id : '',
+    metaPixelId: merged.metaPixelId ? extractMetaPixelId(merged.metaPixelId) || merged.metaPixelId : '',
+    gscVerification: merged.gscVerification
+      ? extractMetaVerificationToken(merged.gscVerification)
+      : '',
+    bingVerification: merged.bingVerification
+      ? extractMetaVerificationToken(merged.bingVerification)
+      : '',
   };
 }
 
@@ -1869,27 +1887,29 @@ export const store = {
     const row = await fetchSiteSettingsRow(client);
     const current = mergeTracking(row?.tracking);
 
+    const rawGtm = typeof input.gtmId === 'string' ? input.gtmId.trim() : current.gtmId;
+    const rawGa4 = typeof input.ga4Id === 'string' ? input.ga4Id.trim() : current.ga4Id;
+    const rawPixel =
+      typeof input.metaPixelId === 'string' ? input.metaPixelId.trim() : current.metaPixelId;
+    const rawGsc =
+      typeof input.gscVerification === 'string' ? input.gscVerification.trim() : current.gscVerification;
+    const rawBing =
+      typeof input.bingVerification === 'string'
+        ? input.bingVerification.trim()
+        : current.bingVerification;
+
     const updated: TrackingSettings = {
       gtmEnabled: typeof input.gtmEnabled === 'boolean' ? input.gtmEnabled : current.gtmEnabled,
-      gtmId: typeof input.gtmId === 'string' ? input.gtmId.trim().slice(0, 32) : current.gtmId,
+      gtmId: rawGtm ? extractGtmId(rawGtm) : '',
       ga4Enabled: typeof input.ga4Enabled === 'boolean' ? input.ga4Enabled : current.ga4Enabled,
-      ga4Id: typeof input.ga4Id === 'string' ? input.ga4Id.trim().slice(0, 32) : current.ga4Id,
+      ga4Id: rawGa4 ? extractGa4Id(rawGa4) : '',
       metaPixelEnabled:
         typeof input.metaPixelEnabled === 'boolean'
           ? input.metaPixelEnabled
           : current.metaPixelEnabled,
-      metaPixelId:
-        typeof input.metaPixelId === 'string'
-          ? input.metaPixelId.trim().slice(0, 32)
-          : current.metaPixelId,
-      gscVerification:
-        typeof input.gscVerification === 'string'
-          ? input.gscVerification.trim().slice(0, 128)
-          : current.gscVerification,
-      bingVerification:
-        typeof input.bingVerification === 'string'
-          ? input.bingVerification.trim().slice(0, 128)
-          : current.bingVerification,
+      metaPixelId: rawPixel ? extractMetaPixelId(rawPixel) : '',
+      gscVerification: rawGsc ? extractMetaVerificationToken(rawGsc) : '',
+      bingVerification: rawBing ? extractMetaVerificationToken(rawBing) : '',
       customHeadEnabled:
         typeof input.customHeadEnabled === 'boolean'
           ? input.customHeadEnabled

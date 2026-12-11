@@ -2,6 +2,12 @@ import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import { store } from './store';
 import { getServiceSlug } from '../src/utils/serviceSlug';
+import {
+  extractGa4Id,
+  extractGtmId,
+  extractMetaPixelId,
+  extractMetaVerificationToken,
+} from '../src/utils/trackingParsers';
 
 interface AuthenticatedRequest extends Request {
   adminEmail?: string;
@@ -360,27 +366,54 @@ export function createApiApp(): express.Express {
   app.put('/api/tracking', requireAdmin, async (req: AuthenticatedRequest, res) => {
     try {
       const body = req.body ?? {};
-      const gtmId = typeof body.gtmId === 'string' ? body.gtmId.trim() : '';
-      const ga4Id = typeof body.ga4Id === 'string' ? body.ga4Id.trim() : '';
-      const pixelId = typeof body.metaPixelId === 'string' ? body.metaPixelId.trim() : '';
+      const rawGtm = typeof body.gtmId === 'string' ? body.gtmId.trim() : '';
+      const rawGa4 = typeof body.ga4Id === 'string' ? body.ga4Id.trim() : '';
+      const rawPixel = typeof body.metaPixelId === 'string' ? body.metaPixelId.trim() : '';
+      const rawGsc = typeof body.gscVerification === 'string' ? body.gscVerification.trim() : '';
+      const rawBing = typeof body.bingVerification === 'string' ? body.bingVerification.trim() : '';
 
-      if (gtmId && !/^GTM-[A-Z0-9]{4,14}$/i.test(gtmId)) {
+      const gtmId = rawGtm ? extractGtmId(rawGtm) : '';
+      const ga4Id = rawGa4 ? extractGa4Id(rawGa4) : '';
+      const metaPixelId = rawPixel ? extractMetaPixelId(rawPixel) : '';
+      const gscVerification = rawGsc ? extractMetaVerificationToken(rawGsc) : '';
+      const bingVerification = rawBing ? extractMetaVerificationToken(rawBing) : '';
+
+      if (rawGtm && !gtmId) {
         return res
           .status(400)
-          .json({ error: 'Invalid Google Tag Manager ID format (expected GTM-XXXXXXX).' });
+          .json({ error: 'Could not find a valid Google Tag Manager ID (expected GTM-XXXXXXX).' });
       }
-      if (ga4Id && !/^G-[A-Z0-9]{4,16}$/i.test(ga4Id)) {
+      if (rawGa4 && !ga4Id) {
         return res
           .status(400)
-          .json({ error: 'Invalid GA4 Measurement ID format (expected G-XXXXXXXXXX).' });
+          .json({ error: 'Could not find a valid GA4 Measurement ID (expected G-XXXXXXXXXX).' });
       }
-      if (pixelId && !/^\d{6,20}$/.test(pixelId)) {
+      if (rawPixel && !metaPixelId) {
         return res
           .status(400)
-          .json({ error: 'Invalid Meta Pixel ID format (expected numeric ID).' });
+          .json({ error: 'Could not find a valid numeric Meta Pixel ID.' });
+      }
+      if (rawGsc && !gscVerification) {
+        return res
+          .status(400)
+          .json({ error: 'Could not parse a valid Google Search Console verification token.' });
+      }
+      if (rawBing && !bingVerification) {
+        return res
+          .status(400)
+          .json({ error: 'Could not parse a valid Bing Webmaster verification token.' });
       }
 
-      const updated = await store.updateTracking(body, req.accessToken || '');
+      const normalizedPayload = {
+        ...body,
+        ...(typeof body.gtmId === 'string' ? { gtmId } : {}),
+        ...(typeof body.ga4Id === 'string' ? { ga4Id } : {}),
+        ...(typeof body.metaPixelId === 'string' ? { metaPixelId } : {}),
+        ...(typeof body.gscVerification === 'string' ? { gscVerification } : {}),
+        ...(typeof body.bingVerification === 'string' ? { bingVerification } : {}),
+      };
+
+      const updated = await store.updateTracking(normalizedPayload, req.accessToken || '');
       return res.json(updated);
     } catch (err) {
       return sendRouteError(res, err, 'Failed to update tracking settings.');
