@@ -22,8 +22,8 @@ import { ServiceOrderModal } from '../components/ServiceOrderModal';
 import { Link } from '../components/Link';
 import { ServiceImage } from '../components/ServiceImage';
 import {
-  getFallbackOfferingImage,
-  getFallbackServiceImage,
+  getLocalStudioFallbackOfferingImage,
+  getLocalStudioFallbackServiceImage,
   resolveOfferingImage,
   resolveServiceImage,
 } from '../utils/serviceImages';
@@ -204,7 +204,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                     <div className="h-44 sm:h-48 w-full shrink-0 border-b border-[#E7E7E7] overflow-hidden bg-[#171717]/5">
                       <ServiceImage
                         src={resolveOfferingImage(offering, selectedService)}
-                        fallbackSrc={getFallbackOfferingImage(offering, selectedService)}
+                        fallbackSrc={getLocalStudioFallbackOfferingImage(offering, selectedService)}
                         alt={offering.imageAlt || `${offering.title} service preview`}
                         width={900}
                         height={506}
@@ -573,14 +573,18 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
             <section key={service.id} id={service.id} className="py-16 sm:py-20 bg-white overflow-x-clip">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                  <Reveal direction="right" className="lg:col-span-5 space-y-4">
-                    <div className="w-12 h-12 rounded-xl bg-red-50 text-[#E50914] flex items-center justify-center border border-red-100">
-                      {renderServiceIcon(service.icon)}
+                  {/* Text Content — second on mobile (< lg), left column on desktop (lg+) */}
+                  <Reveal direction="right" className="order-2 lg:order-1 lg:col-span-7 space-y-5">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-xl bg-red-50 text-[#E50914] flex items-center justify-center border border-red-100 shrink-0">
+                        {renderServiceIcon(service.icon)}
+                      </div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
+                        Service {String(idx + 1).padStart(2, '0')}
+                      </span>
                     </div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#E50914]">
-                      Service {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717]">
+
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717] tracking-tight">
                       <Link
                         to={`/services/${serviceSlug}`}
                         className="text-left hover:text-[#E50914] transition-colors cursor-pointer"
@@ -588,14 +592,32 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                         {service.title}
                       </Link>
                     </h2>
-                    <p className="text-sm sm:text-base text-[#626262] leading-relaxed">
+
+                    <p className="text-sm sm:text-base text-[#4A4A4A] leading-relaxed">
                       {service.fullDesc || service.shortDesc}
                     </p>
+
+                    {service.deliverables.length > 0 && (
+                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-1">
+                        {service.deliverables.slice(0, 4).map((item, dIdx) => (
+                          <li
+                            key={dIdx}
+                            className="flex items-start gap-2.5 text-xs sm:text-sm font-medium text-[#171717] leading-snug"
+                          >
+                            <CheckCircleIcon className="w-4 h-4 text-[#E50914] shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
                     {service.skills.length > 0 && (
-                      <p className="text-xs font-medium text-[#626262] pt-1">
+                      <p className="text-xs font-semibold text-[#626262] pt-1">
+                        <span className="text-[#171717]">Core Focus: </span>
                         {service.skills.join(' · ')}
                       </p>
                     )}
+
                     <div className="pt-2 flex flex-wrap items-center gap-3">
                       <Link
                         to={`/services/${serviceSlug}`}
@@ -614,23 +636,23 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                     </div>
                   </Reveal>
 
+                  {/* Service Visual — first on mobile (< lg), compact right column on desktop (lg+) */}
                   <Reveal
                     direction="left"
                     delay={0.08}
-                    className="lg:col-span-7 space-y-4"
+                    className="order-1 lg:order-2 lg:col-span-5 space-y-4"
                   >
                     <Link
                       to={`/services/${serviceSlug}`}
                       aria-label={`Explore ${service.title}`}
-                      className="group block aspect-[16/10] w-full rounded-2xl border border-[#E7E7E7] hover:border-[#E50914] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden bg-[#F8F9FB]"
+                      className="group block aspect-[4/3] w-full lg:max-h-[340px] rounded-2xl border border-[#E7E7E7] hover:border-[#E50914] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden bg-[#F8F9FB]"
                     >
                       <ServiceImage
                         src={resolveServiceImage(service)}
-                        fallbackSrc={getFallbackServiceImage(service)}
+                        fallbackSrc={getLocalStudioFallbackServiceImage(service)}
                         alt={service.imageAlt || `${service.title} visual showcase`}
                         width={900}
-                        height={562}
-                        priority={idx === 0}
+                        height={675}
                         className="w-full h-full"
                         imgClassName="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       />
