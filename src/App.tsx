@@ -380,10 +380,14 @@ export const App: React.FC = () => {
   };
 
   const isAdminRoute = currentPage === 'admin';
+  const currentPathname = buildPath(
+    currentPage,
+    activeBlogSlug || activeServiceSlug || activeProjectSlug || activeCustomSlug || undefined
+  );
 
   return (
     <MotionConfig reducedMotion="user">
-      <RouterProvider navigateToPath={navigateToPath}>
+      <RouterProvider pathname={currentPathname} navigateToPath={navigateToPath}>
         <SiteDataProvider>
           <HeadAndTrackingManager
             currentPage={currentPage}

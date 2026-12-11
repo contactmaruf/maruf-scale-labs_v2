@@ -5,10 +5,12 @@ export interface RouterNavigationOptions {
 }
 
 interface RouterContextValue {
+  pathname: string;
   navigateToPath: (to: string, options?: RouterNavigationOptions) => void;
 }
 
 const RouterContext = createContext<RouterContextValue>({
+  pathname: '/',
   navigateToPath: (to: string) => {
     if (typeof window !== 'undefined') {
       window.location.assign(to);
@@ -17,14 +19,20 @@ const RouterContext = createContext<RouterContextValue>({
 });
 
 export const RouterProvider: React.FC<{
+  pathname: string;
   navigateToPath: (to: string, options?: RouterNavigationOptions) => void;
   children: React.ReactNode;
-}> = ({ navigateToPath, children }) => (
-  <RouterContext.Provider value={{ navigateToPath }}>
+}> = ({ pathname, navigateToPath, children }) => (
+  <RouterContext.Provider value={{ pathname, navigateToPath }}>
     {children}
   </RouterContext.Provider>
 );
 
 export function useRouterNavigation(): RouterContextValue {
   return useContext(RouterContext);
+}
+
+export function useLocation(): { pathname: string } {
+  const { pathname } = useContext(RouterContext);
+  return { pathname };
 }

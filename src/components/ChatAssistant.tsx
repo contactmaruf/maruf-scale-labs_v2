@@ -5,6 +5,7 @@ import { X, Send, ArrowRight, RotateCcw, MessageCircle } from 'lucide-react';
 import { PageRoute } from '../types';
 import { CHAT_QUICK_PROMPTS, getWebsiteChatResponse } from '../data/chatbotKnowledge';
 import { useSiteData } from '../context/SiteDataContext';
+import { useLocation } from '../context/RouterContext';
 import { Link } from './Link';
 
 interface ChatAssistantProps {
@@ -34,7 +35,8 @@ interface PositionRatio {
 
 const LAUNCHER_SIZE = 56;
 const DRAG_THRESHOLD_PX = 6;
-const POSITION_STORAGE_KEY = 'msl_chat_launcher_ratio_v1';
+const EDGE_DISMISS_OVERHANG_PX = 12;
+const FLICK_DISMISS_VELOCITY_PX = 500;
 
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'welcome',
@@ -81,6 +83,17 @@ function clampPosition(pos: Point, vw: number, vh: number): Point {
   };
 }
 
+function clampDragPosition(pos: Point, vw: number, vh: number): Point {
+  const topMargin = vw < 640 ? 12 : 16;
+  const minX = -LAUNCHER_SIZE - 28;
+  const maxX = vw + 28;
+  const maxY = vh + 28;
+  return {
+    x: Math.round(Math.min(Math.max(pos.x, minX), maxX)),
+    y: Math.round(Math.min(Math.max(pos.y, topMargin), maxY)),
+  };
+}
+
 function getDefaultPosition(vw: number, vh: number): Point {
   const edgePad = vw < 640 ? 16 : 24;
   return clampPosition(
@@ -117,50 +130,24 @@ function positionToRatio(pos: Point, vw: number, vh: number): PositionRatio {
   };
 }
 
-function loadSavedRatio(): PositionRatio | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(POSITION_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PositionRatio>;
-    if (
-      typeof parsed?.rx === 'number' &&
-      typeof parsed?.ry === 'number' &&
-      Number.isFinite(parsed.rx) &&
-      Number.isFinite(parsed.ry)
-    ) {
-      return {
-        rx: Math.min(1, Math.max(0, parsed.rx)),
-        ry: Math.min(1, Math.max(0, parsed.ry)),
-      };
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-}
-
-function persistRatio(ratio: PositionRatio): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(ratio));
-  } catch {
-    // ignore storage errors
-  }
-}
-
 export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
   const { profile, projects, skills, blogs, pagesContent } = useSiteData();
+  const location = useLocation();
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isOverDarkSection, setIsOverDarkSection] = useState(false);
+  const [isGreetingMounted, setIsGreetingMounted] = useState(false);
+  const [isGreetingVisible, setIsGreetingVisible] = useState(false);
+  const [isWidgetDismissed, setIsWidgetDismissed] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState('');
 
   const [viewport, setViewport] = useState<{ width: number; height: number }>(() =>
     getSafeViewport()
   );
-  const [savedRatio, setSavedRatio] = useState<PositionRatio | null>(() => loadSavedRatio());
+  // Session-only position & dismissal (no localStorage so page refresh resets cleanly)
+  const [savedRatio, setSavedRatio] = useState<PositionRatio | null>(null);
   const [dragPos, setDragPos] = useState<Point | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -170,6 +157,8 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
   const didDragRef = useRef(false);
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const resetDragFlagTimerRef = useRef<number | null>(null);
+  const greetingDismissedRef = useRef(false);
+  const greetingUnmountTimerRef = useRef<number | null>(null);
 
   const rawPhone = (profile.phone || '+8801612750504').trim();
   const phoneDigits = rawPhone.replace(/[^0-9]/g, '');
@@ -180,10 +169,16 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
     : '';
 
   const launcherPos: Point = dragPos
-    ? clampPosition(dragPos, viewport.width, viewport.height)
+    ? dragPos
     : savedRatio
     ? ratioToPosition(savedRatio, viewport.width, viewport.height)
     : getDefaultPosition(viewport.width, viewport.height);
+
+  const isNearOffScreenDismiss =
+    dragPos !== null &&
+    (dragPos.x <= -EDGE_DISMISS_OVERHANG_PX ||
+      dragPos.x + LAUNCHER_SIZE >= viewport.width + EDGE_DISMISS_OVERHANG_PX ||
+      dragPos.y + LAUNCHER_SIZE >= viewport.height + EDGE_DISMISS_OVERHANG_PX);
 
   const checkOverDarkSection = useCallback(() => {
     const btn = launcherRef.current;
@@ -272,12 +267,68 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
     };
   }, [checkOverDarkSection, launcherPos.x, launcherPos.y]);
 
-  // Clean up any active pointer listeners on unmount
+  // Proactive "Need help?" slide-out greeting on every page load, refresh, and route navigation
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isWidgetDismissed || location.pathname.startsWith('/admin')) {
+      setIsGreetingVisible(false);
+      setIsGreetingMounted(false);
+      return;
+    }
+
+    if (greetingUnmountTimerRef.current) {
+      window.clearTimeout(greetingUnmountTimerRef.current);
+      greetingUnmountTimerRef.current = null;
+    }
+
+    greetingDismissedRef.current = false;
+    setIsGreetingVisible(false);
+    setIsGreetingMounted(false);
+
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const showTimer = window.setTimeout(() => {
+      if (greetingDismissedRef.current) return;
+      setIsGreetingMounted(true);
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          if (!greetingDismissedRef.current) {
+            setIsGreetingVisible(true);
+          }
+        });
+      });
+    }, 800);
+
+    return () => {
+      window.clearTimeout(showTimer);
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [location.pathname, isWidgetDismissed]);
+
+  // Automatically tuck greeting bubble away if user opens the widget or drags launcher
+  useEffect(() => {
+    if (!isMenuOpen && !isChatOpen && !isDragging) return;
+    greetingDismissedRef.current = true;
+    setIsGreetingVisible(false);
+    if (!isGreetingMounted) return;
+
+    const timer = window.setTimeout(() => {
+      setIsGreetingMounted(false);
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [isMenuOpen, isChatOpen, isDragging, isGreetingMounted]);
+
+  // Clean up any active pointer listeners & timers on unmount
   useEffect(() => {
     return () => {
       dragCleanupRef.current?.();
       if (resetDragFlagTimerRef.current) {
         window.clearTimeout(resetDragFlagTimerRef.current);
+      }
+      if (greetingUnmountTimerRef.current) {
+        window.clearTimeout(greetingUnmountTimerRef.current);
       }
     };
   }, []);
@@ -319,9 +370,12 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
     const pointerId = e.pointerId;
     const startClientX = e.clientX;
     const startClientY = e.clientY;
-    const originPos = launcherPos;
+    const originPos = clampPosition(launcherPos, viewport.width, viewport.height);
     let moved = false;
     let latestPos = originPos;
+    const samples: Array<{ x: number; y: number; t: number }> = [
+      { x: startClientX, y: startClientY, t: performance.now() },
+    ];
 
     didDragRef.current = false;
 
@@ -337,15 +391,21 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
       const dx = moveEvent.clientX - startClientX;
       const dy = moveEvent.clientY - startClientY;
 
-      if (!moved && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
+      if (!moved && Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) {
         moved = true;
         didDragRef.current = true;
         setIsDragging(true);
       }
 
       if (moved) {
+        const now = performance.now();
+        samples.push({ x: moveEvent.clientX, y: moveEvent.clientY, t: now });
+        while (samples.length > 2 && now - samples[0].t > 120) {
+          samples.shift();
+        }
+
         const vp = getSafeViewport();
-        latestPos = clampPosition(
+        latestPos = clampDragPosition(
           { x: originPos.x + dx, y: originPos.y + dy },
           vp.width,
           vp.height
@@ -361,11 +421,36 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
 
       if (moved) {
         const vp = getSafeViewport();
-        const finalPos = clampPosition(latestPos, vp.width, vp.height);
-        const nextRatio = positionToRatio(finalPos, vp.width, vp.height);
-        setSavedRatio(nextRatio);
-        persistRatio(nextRatio);
-        setDragPos(null);
+        const firstSample = samples[0];
+        const lastSample = samples[samples.length - 1];
+        const dtSec = Math.max(0.016, (lastSample.t - firstSample.t) / 1000);
+        const vx = (lastSample.x - firstSample.x) / dtSec;
+        const vy = (lastSample.y - firstSample.y) / dtSec;
+
+        const swipedLeftOff =
+          latestPos.x <= -EDGE_DISMISS_OVERHANG_PX ||
+          (vx < -FLICK_DISMISS_VELOCITY_PX && latestPos.x <= 48);
+        const swipedRightOff =
+          latestPos.x + LAUNCHER_SIZE >= vp.width + EDGE_DISMISS_OVERHANG_PX ||
+          (vx > FLICK_DISMISS_VELOCITY_PX && latestPos.x + LAUNCHER_SIZE >= vp.width - 48);
+        const swipedBottomOff =
+          latestPos.y + LAUNCHER_SIZE >= vp.height + EDGE_DISMISS_OVERHANG_PX ||
+          (vy > FLICK_DISMISS_VELOCITY_PX && latestPos.y + LAUNCHER_SIZE >= vp.height - 48);
+
+        if (endEvent.type === 'pointerup' && (swipedLeftOff || swipedRightOff || swipedBottomOff)) {
+          greetingDismissedRef.current = true;
+          setIsGreetingVisible(false);
+          setIsGreetingMounted(false);
+          setIsMenuOpen(false);
+          setIsChatOpen(false);
+          setDragPos(null);
+          setIsWidgetDismissed(true);
+        } else {
+          const finalPos = clampPosition(latestPos, vp.width, vp.height);
+          const nextRatio = positionToRatio(finalPos, vp.width, vp.height);
+          setSavedRatio(nextRatio);
+          setDragPos(null);
+        }
 
         resetDragFlagTimerRef.current = window.setTimeout(() => {
           didDragRef.current = false;
@@ -407,6 +492,26 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
   const handleOpenChatbotFromMenu = () => {
     setIsMenuOpen(false);
     setIsChatOpen(true);
+  };
+
+  const handleGreetingClick = () => {
+    greetingDismissedRef.current = true;
+    setIsGreetingVisible(false);
+    setIsGreetingMounted(false);
+    setIsChatOpen(false);
+    setIsMenuOpen(true);
+  };
+
+  const handleDismissGreeting = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    greetingDismissedRef.current = true;
+    setIsGreetingVisible(false);
+    if (greetingUnmountTimerRef.current) {
+      window.clearTimeout(greetingUnmountTimerRef.current);
+    }
+    greetingUnmountTimerRef.current = window.setTimeout(() => {
+      setIsGreetingMounted(false);
+    }, 280);
   };
 
   const sendMessage = (textToSend: string) => {
@@ -508,107 +613,66 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
         maxHeight: `${chatMaxHeight}px`,
       };
 
-  // Compact 2-Option Popup Menu dimensions anchored to the movable icon
-  const menuWidth = Math.min(288, viewport.width - panelMargin * 2);
-  const rawMenuLeft =
-    launcherCenterX >= viewport.width / 2
-      ? launcherPos.x + LAUNCHER_SIZE - menuWidth
-      : launcherPos.x;
+  // Compact icon-only floating pill anchored directly above (or below) the movable launcher
+  const pillEstimatedWidth = 62;
+  const rawMenuLeft = launcherCenterX - pillEstimatedWidth / 2;
   const menuLeft = Math.round(
     Math.min(
       Math.max(rawMenuLeft, panelMargin),
-      Math.max(panelMargin, viewport.width - menuWidth - panelMargin)
+      Math.max(panelMargin, viewport.width - pillEstimatedWidth - panelMargin)
     )
   );
-  const menuPlaceAbove = spaceAbove >= spaceBelow || spaceAbove >= 200;
+  const menuPlaceAbove = spaceAbove >= spaceBelow || spaceAbove >= 140;
   const menuPositionStyle: React.CSSProperties = menuPlaceAbove
     ? {
         left: `${menuLeft}px`,
         bottom: `${Math.round(viewport.height - launcherPos.y + panelGap)}px`,
-        width: `${menuWidth}px`,
       }
     : {
         left: `${menuLeft}px`,
         top: `${Math.round(launcherPos.y + LAUNCHER_SIZE + panelGap)}px`,
-        width: `${menuWidth}px`,
       };
 
   const anyOverlayOpen = isMenuOpen || isChatOpen;
+  const placeGreetingOnRightSide = launcherPos.x < 170;
 
   const content = (
     <>
-      {/* 2-Option Quick Launcher Popup (Chatbot + WhatsApp) */}
+      {/* Compact Icon-Only Quick Launcher (Chatbot + WhatsApp) */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: menuPlaceAbove ? 10 : -10, scale: 0.96 }}
+            initial={{ opacity: 0, y: menuPlaceAbove ? 10 : -10, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: menuPlaceAbove ? 8 : -8, scale: 0.96 }}
+            exit={{ opacity: 0, y: menuPlaceAbove ? 8 : -8, scale: 0.92 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             style={menuPositionStyle}
             role="dialog"
             aria-label="Connect options"
-            className="fixed z-[61] bg-white border border-[#E7E7E7] rounded-2xl shadow-2xl overflow-hidden pointer-events-auto"
+            className="fixed z-[61] bg-white/95 backdrop-blur-md border border-[#E7E7E7] rounded-2xl shadow-2xl p-2 flex flex-col items-center gap-2 pointer-events-auto"
           >
-            <div className="px-4 py-2.5 bg-[#F8F9FB] border-b border-[#E7E7E7] flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#626262]">
-                Choose an Option
-              </span>
-              <button
-                onClick={() => setIsMenuOpen(false)}
-                className="p-1 rounded-md text-[#626262] hover:text-[#171717] hover:bg-gray-200/70 transition-colors cursor-pointer"
-                aria-label="Close options"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleOpenChatbotFromMenu}
+              aria-label="Website Chatbot"
+              title="Website Chatbot"
+              className="w-11 h-11 rounded-xl bg-[#171717] text-white flex items-center justify-center shadow-sm hover:scale-105 hover:shadow-md hover:ring-2 hover:ring-[#E50914]/40 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+            >
+              <MessageCircle className="w-5 h-5 text-[#E50914]" />
+            </button>
 
-            <div className="p-2.5 space-y-2">
-              <button
-                type="button"
-                onClick={handleOpenChatbotFromMenu}
-                className="group w-full p-3 rounded-xl border border-[#E7E7E7] bg-white hover:border-[#E50914] hover:bg-[#F8F9FB] transition-all flex items-center justify-between gap-3 text-left cursor-pointer"
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp Direct"
+                title="WhatsApp Direct"
+                className="w-11 h-11 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white flex items-center justify-center shadow-sm hover:scale-105 hover:shadow-md hover:ring-2 hover:ring-[#25D366]/40 active:scale-95 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-10 h-10 rounded-xl bg-[#171717] text-white flex items-center justify-center shrink-0">
-                    <MessageCircle className="w-4.5 h-4.5 text-[#E50914]" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#171717] leading-tight">
-                      Website Chatbot
-                    </p>
-                    <p className="text-xs text-[#626262] truncate mt-0.5">
-                      Ask services, pricing &amp; workflow
-                    </p>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#626262] group-hover:text-[#E50914] group-hover:translate-x-0.5 transition-all shrink-0" />
-              </button>
-
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group w-full p-3 rounded-xl border border-[#E7E7E7] bg-white hover:border-[#25D366] hover:bg-[#F8F9FB] transition-all flex items-center justify-between gap-3 text-left"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0">
-                      <WhatsAppGlyph className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#171717] leading-tight">
-                        WhatsApp Direct
-                      </p>
-                      <p className="text-xs text-[#626262] font-mono truncate mt-0.5">
-                        {rawPhone}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-[#626262] group-hover:text-[#1EBE5D] group-hover:translate-x-0.5 transition-all shrink-0" />
-                </a>
-              )}
-            </div>
+                <WhatsAppGlyph className="w-5 h-5" />
+              </a>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -804,6 +868,51 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
         }}
         className="fixed top-0 left-0 z-[62] touch-none select-none pointer-events-auto will-change-transform"
       >
+        {/* Proactive Slide-Out Greeting Speech Bubble */}
+        {isGreetingMounted && !anyOverlayOpen && (
+          <div
+            className={`group/bubble absolute top-1/2 -translate-y-1/2 z-[61] transition-all duration-300 ease-out ${
+              placeGreetingOnRightSide ? 'left-[calc(100%+12px)]' : 'right-[calc(100%+12px)]'
+            } ${
+              isGreetingVisible
+                ? 'opacity-100 translate-x-0 scale-100 pointer-events-auto'
+                : placeGreetingOnRightSide
+                ? 'opacity-0 -translate-x-4 scale-95 pointer-events-none'
+                : 'opacity-0 translate-x-4 scale-95 pointer-events-none'
+            }`}
+          >
+            <div className="relative bg-white border-2 border-neutral-900 group-hover/bubble:border-[#E50914] ring-4 ring-black/5 rounded-2xl shadow-xl flex items-center max-w-[calc(100vw-96px)] transition-colors">
+              {/* Bordered Speech Bubble Pointer Aimed Directly at Floating Chat Launcher */}
+              <span
+                aria-hidden="true"
+                className={`absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-white rotate-45 pointer-events-none transition-colors ${
+                  placeGreetingOnRightSide
+                    ? '-left-[7px] border-b-2 border-l-2 border-neutral-900 group-hover/bubble:border-[#E50914]'
+                    : '-right-[7px] border-t-2 border-r-2 border-neutral-900 group-hover/bubble:border-[#E50914]'
+                }`}
+              />
+
+              <button
+                type="button"
+                onClick={handleGreetingClick}
+                className="relative z-10 pl-3.5 pr-1.5 py-2 text-neutral-950 font-semibold text-sm tracking-tight whitespace-nowrap leading-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-l-2xl"
+              >
+                Need help?
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDismissGreeting}
+                aria-label="Dismiss greeting"
+                title="Dismiss"
+                className="relative z-10 mr-1.5 w-5 h-5 rounded-full text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         <motion.button
           ref={launcherRef}
           whileHover={isDragging ? undefined : { scale: 1.07 }}
@@ -813,16 +922,20 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
           aria-expanded={anyOverlayOpen}
           aria-label={
             anyOverlayOpen
-              ? 'Close assistant or menu (drag to move)'
-              : 'Open Website Chatbot & WhatsApp options (drag to move)'
+              ? 'Close assistant or menu (drag to move or swipe edge to hide)'
+              : 'Open Website Chatbot & WhatsApp options (drag to move or swipe edge to hide)'
           }
           title={
             anyOverlayOpen
               ? 'Close • Drag to move'
-              : 'Chatbot & WhatsApp • Drag to move'
+              : 'Chatbot & WhatsApp • Drag to move or swipe edge to dismiss'
           }
-          className={`relative w-14 h-14 rounded-full hover:bg-[#E50914] transition-colors duration-200 flex items-center justify-center touch-none select-none group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] focus-visible:ring-offset-2 ${
-            isDragging ? 'cursor-grabbing scale-105 shadow-2xl' : 'cursor-grab'
+          className={`relative w-14 h-14 rounded-full hover:bg-[#E50914] transition-all duration-200 flex items-center justify-center touch-none select-none group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] focus-visible:ring-offset-2 ${
+            isDragging
+              ? isNearOffScreenDismiss
+                ? 'cursor-grabbing scale-90 opacity-55 shadow-2xl'
+                : 'cursor-grabbing scale-105 shadow-2xl'
+              : 'cursor-grab'
           } ${
             isOverDarkSection
               ? 'bg-white text-[#171717] border border-[#E7E7E7] shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:border-[#E50914]'
@@ -882,6 +995,10 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
       </div>
     </>
   );
+
+  if (isWidgetDismissed || location.pathname.startsWith('/admin')) {
+    return null;
+  }
 
   if (typeof document === 'undefined') {
     return content;
