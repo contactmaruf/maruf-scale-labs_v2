@@ -9,7 +9,7 @@ interface AdminLoginProps {
 }
 
 export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onNavigate }) => {
-  const [email, setEmail] = useState('contact.maruf27@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -133,7 +133,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onNavigate })
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="contact.maruf27@gmail.com"
+                  placeholder="admin@example.com"
                   disabled={isSubmitting || !isSupabaseConfigured}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E7E7E7] bg-white text-sm text-[#171717] focus:outline-none focus:ring-2 focus:ring-[#E50914] disabled:bg-gray-50"
                 />

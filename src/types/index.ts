@@ -340,5 +340,6 @@ export interface ContactFormData {
 export interface FormErrors {
   fullName?: string;
   workEmail?: string;
+  service?: string;
   message?: string;
 }

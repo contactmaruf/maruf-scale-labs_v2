@@ -14,7 +14,8 @@ import {
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
-import { getServiceSlug } from '../utils/serviceSlug';
+import { getProjectSlug, getServiceSlug } from '../utils/serviceSlug';
+import { Link } from '../components/Link';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute, serviceCategory?: string) => void;
@@ -121,20 +122,20 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 transition={{ duration: 0.45, delay: 0.22 }}
                 className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5"
               >
-                <button
-                  onClick={() => onNavigate('contact')}
+                <Link
+                  to="/contact"
                   className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>{home.heroPrimaryCta}</span>
                   <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </button>
+                </Link>
 
-                <button
-                  onClick={() => onNavigate('services')}
+                <Link
+                  to="/services"
                   className="btn-brand-secondary bg-white hover:bg-[#F8F9FB] text-[#171717] border border-[#E7E7E7] px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center cursor-pointer"
                 >
                   {home.heroSecondaryCta}
-                </button>
+                </Link>
               </motion.div>
 
               <motion.div
@@ -274,13 +275,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 {home.servicesHeading}
               </h2>
             </div>
-            <button
-              onClick={() => onNavigate('services')}
+            <Link
+              to="/services"
               className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#E50914] hover:text-[#C6000D] transition-colors cursor-pointer"
             >
               <span>View detailed service catalog</span>
               <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
+            </Link>
           </Reveal>
 
           <StaggerGrid
@@ -288,35 +289,43 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               skills.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
             } gap-6`}
           >
-            {skills.map((service) => (
-              <StaggerItem key={service.id} className="flex">
-                <div className="w-full bg-white border border-[#E7E7E7] rounded-2xl p-6 sm:p-7 shadow-xs hover:shadow-md hover:border-[#E50914] hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group">
-                  <div>
-                    <div className="w-12 h-12 rounded-xl bg-[#F8F9FB] border border-[#E7E7E7] text-[#171717] group-hover:bg-[#E50914] group-hover:text-white flex items-center justify-center transition-colors mb-5">
-                      {renderServiceIcon(service.icon)}
-                    </div>
-                    <h3 className="text-base sm:text-lg font-bold text-[#171717] mb-2.5">
-                      {service.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#626262] leading-relaxed">
-                      {service.shortDesc}
-                    </p>
-                    {service.skills.length > 0 && (
-                      <p className="mt-3 text-[11px] font-medium text-[#626262]">
-                        {service.skills.slice(0, 3).join(' • ')}
+            {skills.map((service) => {
+              const serviceSlug = getServiceSlug(service);
+              return (
+                <StaggerItem key={service.id} className="flex">
+                  <div className="w-full bg-white border border-[#E7E7E7] rounded-2xl p-6 sm:p-7 shadow-xs hover:shadow-md hover:border-[#E50914] hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group">
+                    <div>
+                      <div className="w-12 h-12 rounded-xl bg-[#F8F9FB] border border-[#E7E7E7] text-[#171717] group-hover:bg-[#E50914] group-hover:text-white flex items-center justify-center transition-colors mb-5">
+                        {renderServiceIcon(service.icon)}
+                      </div>
+                      <h3 className="text-base sm:text-lg font-bold text-[#171717] mb-2.5">
+                        <Link
+                          to={`/services/${serviceSlug}`}
+                          className="hover:text-[#E50914] transition-colors"
+                        >
+                          {service.title}
+                        </Link>
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#626262] leading-relaxed">
+                        {service.shortDesc}
                       </p>
-                    )}
+                      {service.skills.length > 0 && (
+                        <p className="mt-3 text-[11px] font-medium text-[#626262]">
+                          {service.skills.slice(0, 3).join(' • ')}
+                        </p>
+                      )}
+                    </div>
+                    <Link
+                      to={`/services/${serviceSlug}`}
+                      className="mt-6 pt-4 border-t border-[#E7E7E7] flex items-center justify-between text-xs font-bold text-[#171717] group-hover:text-[#E50914] transition-colors cursor-pointer"
+                    >
+                      <span>Explore service</span>
+                      <ArrowRightIcon className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </Link>
                   </div>
-                  <button
-                    onClick={() => onNavigate('services', getServiceSlug(service))}
-                    className="mt-6 pt-4 border-t border-[#E7E7E7] flex items-center justify-between text-xs font-bold text-[#171717] group-hover:text-[#E50914] transition-colors cursor-pointer"
-                  >
-                    <span>Explore service</span>
-                    <ArrowRightIcon className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                  </button>
-                </div>
-              </StaggerItem>
-            ))}
+                </StaggerItem>
+              );
+            })}
           </StaggerGrid>
         </div>
       </section>
@@ -390,22 +399,22 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 {home.featuredHeading}
               </h2>
             </div>
-            <button
-              onClick={() => onNavigate('portfolio')}
+            <Link
+              to="/portfolio"
               className="group mt-3 md:mt-0 text-sm font-semibold text-[#E50914] hover:text-[#C6000D] flex items-center gap-1.5 cursor-pointer"
             >
               <span>Browse all {projects.length} projects</span>
               <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
+            </Link>
           </Reveal>
 
           <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {showcaseProjects.map((project) => (
               <StaggerItem key={project.id}>
-                <div
+                <Link
+                  to={`/portfolio/${getProjectSlug(project)}`}
                   data-cursor="interactive"
-                  onClick={() => onNavigate('portfolio')}
-                  className="h-full bg-white border border-[#E7E7E7] rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:border-[#E50914] hover:-translate-y-1 transition-all duration-200 cursor-pointer group"
+                  className="block h-full bg-white border border-[#E7E7E7] rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:border-[#E50914] hover:-translate-y-1 transition-all duration-200 cursor-pointer group"
                 >
                   <div className="relative h-48 bg-[#F8F9FB] overflow-hidden">
                     {isSafeVideoUrl(project.videoUrl) ? (
@@ -437,7 +446,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                       {project.shortDesc}
                     </p>
                   </div>
-                </div>
+                </Link>
               </StaggerItem>
             ))}
           </StaggerGrid>
@@ -457,12 +466,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             {home.ctaSubtitle}
           </p>
           <div className="pt-2">
-            <button
-              onClick={() => onNavigate('contact')}
-              className="btn-brand-primary bg-[#E50914] hover:bg-[#C6000D] text-white px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-lg cursor-pointer"
+            <Link
+              to="/contact"
+              className="btn-brand-primary inline-block bg-[#E50914] hover:bg-[#C6000D] text-white px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-lg cursor-pointer"
             >
               {home.ctaButtonLabel}
-            </button>
+            </Link>
           </div>
         </Reveal>
       </section>

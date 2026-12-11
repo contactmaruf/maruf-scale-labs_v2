@@ -9,6 +9,28 @@ const DEFAULT_SERVICE_SLUGS = [
   'brand-design',
 ];
 
+const DEFAULT_PROJECT_TITLES = [
+  'AI-Powered Workflow Concept',
+  'Premium Beverage Advertising Campaign',
+  'Corporate Website Redesign',
+  'Social Media Marketing Campaign',
+  'Motion Graphics Brand Explainer',
+  'High-Converting Landing Page Concept',
+];
+
+const DEFAULT_BLOG_POSTS = [
+  { slug: 'how-small-teams-use-ai-workflow-automation', publishedAt: '2026-11-18' },
+  { slug: 'technical-seo-checklist-modern-business-websites', publishedAt: '2026-11-12' },
+  { slug: 'short-form-brand-video-retention-first-three-seconds', publishedAt: '2026-11-05' },
+  { slug: 'why-fast-loading-corporate-websites-convert-better', publishedAt: '2026-10-29' },
+  { slug: 'human-editing-in-ai-assisted-content-workflows', publishedAt: '2026-10-21' },
+  { slug: 'b2b-landing-page-copy-that-answers-real-questions', publishedAt: '2026-10-14' },
+  { slug: 'motion-graphics-for-explaining-complex-software', publishedAt: '2026-10-06' },
+  { slug: 'mobile-first-navigation-design-for-service-businesses', publishedAt: '2026-09-28' },
+  { slug: 'organic-search-vs-paid-ads-budget-balance', publishedAt: '2026-09-19' },
+  { slug: 'preparing-business-data-before-ai-integration', publishedAt: '2026-09-10' },
+];
+
 const RESERVED_SLUGS = new Set([
   'home',
   'about',
@@ -84,7 +106,7 @@ function escapeXml(value) {
 }
 
 /**
- * Convert title into URL-safe service slug matching src/utils/serviceSlug.ts.
+ * Convert title into URL-safe slug matching src/utils/serviceSlug.ts.
  * @param {string} title
  * @returns {string}
  */
@@ -124,6 +146,10 @@ function sanitizeSlug(raw) {
 function formatLastMod(rawDate, fallbackDate) {
   if (typeof rawDate !== 'string' || !rawDate.trim()) {
     return fallbackDate;
+  }
+  const isoMatch = rawDate.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) {
+    return isoMatch[1];
   }
   const parsed = new Date(rawDate);
   if (Number.isNaN(parsed.getTime())) {
@@ -166,7 +192,7 @@ async function querySupabaseRest(supabaseUrl, anonKey, pathWithQuery) {
 }
 
 /**
- * Vercel Serverless Function: Dynamic XML Sitemap Generator
+ * Vercel Serverless Function: Future-Proof Dynamic XML Sitemap Generator
  * @param {any} _req
  * @param {any} res
  */
@@ -181,8 +207,15 @@ export default async function handler(_req, res) {
     process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY
   );
 
-  // Query both standalone optional tables (e.g. pages / blog_posts) and project CMS tables in parallel
-  const [pagesRows, blogPostsRows, settingsRows, skillsRows, projectsRows] = await Promise.all([
+  // Query both standalone optional tables (pages, blog_posts, blogs) and core CMS tables in parallel
+  const [
+    pagesRows,
+    blogPostsRows,
+    blogsTableRows,
+    settingsRows,
+    skillsRows,
+    projectsRows,
+  ] = await Promise.all([
     querySupabaseRest(
       supabaseUrl,
       supabaseAnonKey,
@@ -192,6 +225,11 @@ export default async function handler(_req, res) {
       supabaseUrl,
       supabaseAnonKey,
       'blog_posts?is_published=eq.true&select=slug,updated_at'
+    ),
+    querySupabaseRest(
+      supabaseUrl,
+      supabaseAnonKey,
+      'blogs?is_published=eq.true&select=slug,updated_at'
     ),
     querySupabaseRest(
       supabaseUrl,
@@ -206,17 +244,17 @@ export default async function handler(_req, res) {
     querySupabaseRest(
       supabaseUrl,
       supabaseAnonKey,
-      'projects?select=created_at&order=created_at.desc&limit=1'
+      'projects?select=id,title,created_at&order=created_at.desc'
     ),
   ]);
+
+  const settingsRow = settingsRows && settingsRows[0] ? settingsRows[0] : null;
+  const settingsUpdated = formatLastMod(settingsRow?.updated_at, today);
 
   const latestProjectDate =
     projectsRows && projectsRows[0]?.created_at
       ? formatLastMod(projectsRows[0].created_at, today)
-      : today;
-
-  const settingsRow = settingsRows && settingsRows[0] ? settingsRows[0] : null;
-  const settingsUpdated = formatLastMod(settingsRow?.updated_at, today);
+      : settingsUpdated;
 
   /** @type {Map<string, { loc: string; lastmod: string; changefreq: string; priority: string }>} */
   const urlMap = new Map();
@@ -252,7 +290,7 @@ export default async function handler(_req, res) {
   addRoute('/terms-of-service', { lastmod: settingsUpdated, changefreq: 'yearly', priority: '0.4' });
   addRoute('/refund-policy', { lastmod: settingsUpdated, changefreq: 'yearly', priority: '0.4' });
 
-  // 2. Service sub-pages (/services/:slug) from Supabase skills_services or default services
+  // 2. Dynamic + fallback service sub-pages (/services/:slug)
   if (Array.isArray(skillsRows) && skillsRows.length > 0) {
     for (const row of skillsRows) {
       const slug = slugifyTitle(row?.title);
@@ -264,17 +302,41 @@ export default async function handler(_req, res) {
         });
       }
     }
+  }
+  for (const slug of DEFAULT_SERVICE_SLUGS) {
+    addRoute(`/services/${slug}`, {
+      lastmod: settingsUpdated,
+      changefreq: 'weekly',
+      priority: '0.8',
+    });
+  }
+
+  // 3. Dynamic + fallback project pages (/portfolio/:slug)
+  if (Array.isArray(projectsRows) && projectsRows.length > 0) {
+    for (const project of projectsRows) {
+      const slug = slugifyTitle(project?.title);
+      if (slug) {
+        addRoute(`/portfolio/${slug}`, {
+          lastmod: formatLastMod(project?.created_at, settingsUpdated),
+          changefreq: 'monthly',
+          priority: '0.7',
+        });
+      }
+    }
   } else {
-    for (const slug of DEFAULT_SERVICE_SLUGS) {
-      addRoute(`/services/${slug}`, {
-        lastmod: settingsUpdated,
-        changefreq: 'weekly',
-        priority: '0.8',
-      });
+    for (const title of DEFAULT_PROJECT_TITLES) {
+      const slug = slugifyTitle(title);
+      if (slug) {
+        addRoute(`/portfolio/${slug}`, {
+          lastmod: settingsUpdated,
+          changefreq: 'monthly',
+          priority: '0.7',
+        });
+      }
     }
   }
 
-  // 3. Published custom pages from Supabase `pages` table (if present)
+  // 4. Published custom pages from standalone `pages` table (if present) and `site_settings.custom_pages`
   if (Array.isArray(pagesRows)) {
     for (const page of pagesRows) {
       const slug = sanitizeSlug(page?.slug);
@@ -288,10 +350,9 @@ export default async function handler(_req, res) {
     }
   }
 
-  // 4. Published custom pages from `site_settings.custom_pages` JSONB
   if (Array.isArray(settingsRow?.custom_pages)) {
     for (const page of settingsRow.custom_pages) {
-      if (page && page.published === false) continue;
+      if (page && (page.published === false || page.is_published === false)) continue;
       const slug = sanitizeSlug(page?.slug);
       if (slug && !RESERVED_SLUGS.has(slug)) {
         addRoute(`/${slug}`, {
@@ -303,30 +364,41 @@ export default async function handler(_req, res) {
     }
   }
 
-  // 5. Published blog articles from `blog_posts` table (if present) or `site_settings.blogs`
-  if (Array.isArray(blogPostsRows)) {
-    for (const post of blogPostsRows) {
+  // 5. All published blog articles (/blog/:slug) — Supabase tables + site_settings.blogs + built-in fallback blogs
+  for (const rows of [blogPostsRows, blogsTableRows]) {
+    if (Array.isArray(rows)) {
+      for (const post of rows) {
+        const slug = sanitizeSlug(post?.slug);
+        if (slug) {
+          addRoute(`/blog/${slug}`, {
+            lastmod: formatLastMod(post?.updated_at || post?.published_at, today),
+            changefreq: 'monthly',
+            priority: '0.7',
+          });
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(settingsRow?.blogs) && settingsRow.blogs.length > 0) {
+    for (const post of settingsRow.blogs) {
+      if (post && (post.published === false || post.is_published === false)) continue;
       const slug = sanitizeSlug(post?.slug);
       if (slug) {
         addRoute(`/blog/${slug}`, {
-          lastmod: formatLastMod(post?.updated_at, today),
+          lastmod: formatLastMod(post?.updatedAt || post?.publishedAt, settingsUpdated),
           changefreq: 'monthly',
           priority: '0.7',
         });
       }
     }
-  }
-
-  if (Array.isArray(settingsRow?.blogs)) {
-    for (const post of settingsRow.blogs) {
-      const slug = sanitizeSlug(post?.slug);
-      if (slug) {
-        addRoute(`/blog/${slug}`, {
-          lastmod: formatLastMod(post?.publishedAt, settingsUpdated),
-          changefreq: 'monthly',
-          priority: '0.7',
-        });
-      }
+  } else {
+    for (const post of DEFAULT_BLOG_POSTS) {
+      addRoute(`/blog/${post.slug}`, {
+        lastmod: post.publishedAt,
+        changefreq: 'monthly',
+        priority: '0.7',
+      });
     }
   }
 
@@ -347,6 +419,6 @@ ${entries
 `;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
+  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
   return res.status(200).send(xml);
 }

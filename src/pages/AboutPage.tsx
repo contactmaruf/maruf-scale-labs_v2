@@ -5,6 +5,7 @@ import { ArrowRightIcon } from '../components/Icons';
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
+import { Link } from '../components/Link';
 
 interface AboutPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -143,13 +144,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             {about.ctaSubtitle}
           </p>
           <div className="pt-2">
-            <button
-              onClick={() => onNavigate('contact')}
+            <Link
+              to="/contact"
               className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-8 py-3.5 rounded-xl font-bold text-base shadow-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <span>{about.ctaButtonLabel}</span>
               <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
+            </Link>
           </div>
         </Reveal>
       </section>

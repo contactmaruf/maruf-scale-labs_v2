@@ -5,6 +5,7 @@ import { X, Send, ArrowRight, RotateCcw, MessageCircle } from 'lucide-react';
 import { PageRoute } from '../types';
 import { CHAT_QUICK_PROMPTS, getWebsiteChatResponse } from '../data/chatbotKnowledge';
 import { useSiteData } from '../context/SiteDataContext';
+import { Link } from './Link';
 
 interface ChatAssistantProps {
   onNavigate: (page: PageRoute, serviceCategory?: string) => void;
@@ -148,7 +149,7 @@ function persistRatio(ratio: PositionRatio): void {
   }
 }
 
-export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
+export const ChatAssistant: React.FC<ChatAssistantProps> = () => {
   const { profile, projects, skills, blogs, pagesContent } = useSiteData();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -446,12 +447,6 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
     sendMessage(input);
   };
 
-  const handleCtaAction = (page: PageRoute, service?: string) => {
-    setIsChatOpen(false);
-    setIsMenuOpen(false);
-    onNavigate(page, service || undefined);
-  };
-
   const handleReset = () => {
     setMessages([INITIAL_MESSAGE]);
     setInput('');
@@ -703,13 +698,14 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
                     {msg.role === 'assistant' && ((msg.ctaLabel && msg.ctaPage) || msg.serviceSlug || msg.whatsappNumber) && (
                       <div className="mt-3 pt-2.5 border-t border-[#E7E7E7] space-y-2">
                         {msg.serviceSlug && (
-                          <button
-                            onClick={() => handleCtaAction('services', msg.serviceSlug)}
+                          <Link
+                            to={`/services/${msg.serviceSlug}`}
+                            onClick={() => setIsChatOpen(false)}
                             className="btn-brand-secondary group w-full px-3.5 py-2 bg-white border border-[#E7E7E7] hover:border-[#E50914] text-[#171717] text-xs font-bold rounded-lg inline-flex items-center justify-between gap-2 cursor-pointer"
                           >
                             <span>View Dedicated Service Page</span>
                             <ArrowRight className="w-3.5 h-3.5 text-[#E50914] shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-                          </button>
+                          </Link>
                         )}
                         {msg.whatsappNumber && (
                           <a
@@ -726,13 +722,21 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ onNavigate }) => {
                           </a>
                         )}
                         {msg.ctaLabel && msg.ctaPage && (
-                          <button
-                            onClick={() => handleCtaAction(msg.ctaPage!, msg.ctaService)}
+                          <Link
+                            to={
+                              msg.ctaPage === 'home'
+                                ? '/'
+                                : msg.ctaPage === 'services' && msg.ctaService
+                                ? `/services/${msg.ctaService}`
+                                : `/${msg.ctaPage}`
+                            }
+                            contactService={msg.ctaPage === 'contact' ? msg.ctaService : undefined}
+                            onClick={() => setIsChatOpen(false)}
                             className="btn-brand-primary group w-full px-3.5 py-2 bg-[#E50914] hover:bg-[#C6000D] text-white text-xs font-bold rounded-lg inline-flex items-center justify-between gap-2 cursor-pointer"
                           >
                             <span>{msg.ctaLabel}</span>
                             <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-                          </button>
+                          </Link>
                         )}
                       </div>
                     )}

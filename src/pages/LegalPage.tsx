@@ -4,6 +4,7 @@ import { PageRoute } from '../types';
 import { useSiteData } from '../context/SiteDataContext';
 import { Reveal } from '../components/MotionPrimitives';
 import { ArrowRightIcon } from '../components/Icons';
+import { Link } from '../components/Link';
 
 export type LegalPageType = 'privacy-policy' | 'terms-of-service' | 'refund-policy';
 
@@ -111,9 +112,9 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type, onNavigate }) => {
             {POLICY_TABS.map((tab) => {
               const active = tab.type === type;
               return (
-                <button
+                <Link
                   key={tab.type}
-                  onClick={() => onNavigate(tab.type)}
+                  to={`/${tab.type}`}
                   className={`pb-1 transition-colors cursor-pointer border-b-2 ${
                     active
                       ? 'text-[#E50914] border-[#E50914]'
@@ -121,7 +122,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type, onNavigate }) => {
                   }`}
                 >
                   {tab.label}
-                </button>
+                </Link>
               );
             })}
           </nav>
@@ -176,13 +177,13 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type, onNavigate }) => {
                 <span className="font-mono text-[#171717]">{profile.email}</span> or send an inquiry.
               </p>
             </div>
-            <button
-              onClick={() => onNavigate('contact')}
+            <Link
+              to="/contact"
               className="btn-brand-primary inline-flex items-center justify-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-5 py-3 rounded-xl text-sm font-bold cursor-pointer shrink-0"
             >
               <span>Contact Our Team</span>
               <ArrowRightIcon className="w-4 h-4" />
-            </button>
+            </Link>
           </Reveal>
         </div>
       </section>

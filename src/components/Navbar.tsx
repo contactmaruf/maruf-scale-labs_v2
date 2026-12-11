@@ -5,6 +5,7 @@ import { PageRoute } from '../types';
 import { MenuIcon, CloseIcon } from './Icons';
 import { useSiteData } from '../context/SiteDataContext';
 import { getServiceSlug } from '../utils/serviceSlug';
+import { Link } from './Link';
 
 interface NavbarProps {
   currentPage: PageRoute;
@@ -92,8 +93,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       .map((p) => ({ label: p.title, page: 'custom' as PageRoute, customSlug: p.slug })),
   ];
 
-  const handleLinkClick = (page: PageRoute, optionOrSlug?: string) => {
-    onNavigate(page, optionOrSlug);
+  const buildNavHref = (page: PageRoute, optionOrSlug?: string): string => {
+    if (page === 'home') return '/';
+    if (page === 'services') return optionOrSlug ? `/services/${optionOrSlug}` : '/services';
+    if (page === 'custom') return optionOrSlug ? `/${optionOrSlug}` : '/';
+    return `/${page}`;
+  };
+
+  const closeMenus = () => {
     setMobileMenuOpen(false);
     setDesktopServicesOpen(false);
   };
@@ -129,8 +136,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20 gap-4">
           {/* Brand Wordmark */}
-          <button
-            onClick={() => handleLinkClick('home')}
+          <Link
+            to="/"
+            onClick={closeMenus}
             className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-md p-1 group cursor-pointer"
             aria-label={`${profile.brandName} Homepage`}
           >
@@ -148,7 +156,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </span>
             </div>
-          </button>
+          </Link>
 
           {/* Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2" aria-label="Main Navigation">
@@ -167,8 +175,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onMouseEnter={openServicesDropdown}
                     onMouseLeave={scheduleCloseServicesDropdown}
                   >
-                    <button
-                      onClick={() => handleLinkClick('services')}
+                    <Link
+                      to="/services"
+                      onClick={closeMenus}
                       aria-current={isActive ? 'page' : undefined}
                       className={`pl-3.5 pr-1 py-2 text-sm transition-all duration-150 relative whitespace-nowrap font-medium cursor-pointer ${
                         isActive
@@ -184,7 +193,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           className="absolute bottom-0 left-3 right-0 h-0.5 bg-[#E50914] rounded-full"
                         />
                       )}
-                    </button>
+                    </Link>
 
                     <button
                       type="button"
@@ -214,8 +223,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                           className="absolute left-0 top-full pt-2 w-72 z-50"
                         >
                           <div className="bg-white border border-[#E7E7E7] rounded-xl shadow-xl py-2 overflow-hidden">
-                            <button
-                              onClick={() => handleLinkClick('services')}
+                            <Link
+                              to="/services"
+                              onClick={closeMenus}
                               className={`w-full text-left px-4 py-2.5 text-xs font-bold border-b border-[#E7E7E7] transition-colors cursor-pointer flex items-center justify-between ${
                                 currentPage === 'services' && !activeServiceSlug
                                   ? 'text-[#E50914] bg-[#F8F9FB]'
@@ -226,7 +236,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               <span className="text-[11px] font-mono text-[#626262]">
                                 {skills.length}
                               </span>
-                            </button>
+                            </Link>
 
                             <div className="py-1 max-h-[65vh] overflow-y-auto">
                               {skills.map((svc) => {
@@ -235,9 +245,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                                   currentPage === 'services' &&
                                   (activeServiceSlug === slug || activeServiceSlug === svc.id);
                                 return (
-                                  <button
+                                  <Link
                                     key={svc.id}
-                                    onClick={() => handleLinkClick('services', slug)}
+                                    to={`/services/${slug}`}
+                                    onClick={closeMenus}
                                     className={`w-full text-left px-4 py-2.5 text-xs transition-colors cursor-pointer block ${
                                       isSubActive
                                         ? 'text-[#E50914] font-bold bg-[#F8F9FB]'
@@ -245,7 +256,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                     }`}
                                   >
                                     {svc.title}
-                                  </button>
+                                  </Link>
                                 );
                               })}
                             </div>
@@ -258,9 +269,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               }
 
               return (
-                <button
+                <Link
                   key={`${item.page}-${item.customSlug || 'core'}`}
-                  onClick={() => handleLinkClick(item.page, item.customSlug)}
+                  to={buildNavHref(item.page, item.customSlug)}
+                  onClick={closeMenus}
                   aria-current={isActive ? 'page' : undefined}
                   className={`px-3.5 py-2 text-sm transition-all duration-150 relative whitespace-nowrap font-medium cursor-pointer ${
                     isActive
@@ -276,19 +288,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="absolute bottom-0 left-3 right-3 h-0.5 bg-[#E50914] rounded-full"
                     />
                   )}
-                </button>
+                </Link>
               );
             })}
           </nav>
 
           {/* Primary CTA */}
           <div className="hidden lg:flex items-center shrink-0">
-            <button
-              onClick={() => handleLinkClick('contact')}
-              className="btn-brand-primary bg-[#E50914] hover:bg-[#C6000D] text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-[0_2px_8px_rgba(229,9,20,0.18)] whitespace-nowrap cursor-pointer"
+            <Link
+              to="/contact"
+              onClick={closeMenus}
+              className="btn-brand-primary bg-[#E50914] hover:bg-[#C6000D] text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-[0_2px_8px_rgba(229,9,20,0.18)] whitespace-nowrap cursor-pointer inline-flex items-center justify-center"
             >
               Let&apos;s Talk
-            </button>
+            </Link>
           </div>
 
           {/* Mobile & Tablet Menu Hamburger */}
@@ -327,8 +340,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 return (
                   <div key="mobile-services-group" className="space-y-1">
                     <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleLinkClick('services')}
+                      <Link
+                        to="/services"
+                        onClick={closeMenus}
                         className={`flex-1 text-left px-4 py-3 rounded-lg text-base transition-colors cursor-pointer ${
                           isActive && !activeServiceSlug
                             ? 'bg-[#F8F9FB] text-[#E50914] font-bold'
@@ -338,7 +352,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }`}
                       >
                         {item.label}
-                      </button>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => setMobileServicesOpen((prev) => !prev)}
@@ -356,8 +370,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                     {mobileServicesOpen && (
                       <div className="pl-4 ml-2 border-l border-[#E7E7E7] space-y-1 py-1">
-                        <button
-                          onClick={() => handleLinkClick('services')}
+                        <Link
+                          to="/services"
+                          onClick={closeMenus}
                           className={`block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
                             currentPage === 'services' && !activeServiceSlug
                               ? 'bg-[#F8F9FB] text-[#E50914] font-semibold'
@@ -365,16 +380,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                           }`}
                         >
                           All Services Overview
-                        </button>
+                        </Link>
                         {skills.map((svc) => {
                           const slug = getServiceSlug(svc);
                           const isSubActive =
                             currentPage === 'services' &&
                             (activeServiceSlug === slug || activeServiceSlug === svc.id);
                           return (
-                            <button
+                            <Link
                               key={svc.id}
-                              onClick={() => handleLinkClick('services', slug)}
+                              to={`/services/${slug}`}
+                              onClick={closeMenus}
                               className={`block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
                                 isSubActive
                                   ? 'bg-[#F8F9FB] text-[#E50914] font-semibold'
@@ -382,7 +398,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               }`}
                             >
                               {svc.title}
-                            </button>
+                            </Link>
                           );
                         })}
                       </div>
@@ -392,9 +408,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               }
 
               return (
-                <button
+                <Link
                   key={`${item.page}-${item.customSlug || 'core'}`}
-                  onClick={() => handleLinkClick(item.page, item.customSlug)}
+                  to={buildNavHref(item.page, item.customSlug)}
+                  onClick={closeMenus}
                   className={`block w-full text-left px-4 py-3 rounded-lg text-base transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-[#F8F9FB] text-[#E50914] font-bold'
@@ -402,16 +419,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }`}
                 >
                   {item.label}
-                </button>
+                </Link>
               );
             })}
             <div className="pt-2">
-              <button
-                onClick={() => handleLinkClick('contact')}
-                className="btn-brand-primary w-full bg-[#E50914] hover:bg-[#C6000D] text-white py-3 rounded-lg text-center font-bold text-sm shadow-sm cursor-pointer"
+              <Link
+                to="/contact"
+                onClick={closeMenus}
+                className="btn-brand-primary block w-full bg-[#E50914] hover:bg-[#C6000D] text-white py-3 rounded-lg text-center font-bold text-sm shadow-sm cursor-pointer"
               >
                 Let&apos;s Talk
-              </button>
+              </Link>
             </div>
           </motion.div>
         )}

@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { BlogCategory, BlogPost, PageRoute } from '../types';
 import { useSiteData } from '../context/SiteDataContext';
 import { ArrowRightIcon, CheckCircleIcon } from '../components/Icons';
 import { Reveal } from '../components/MotionPrimitives';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
+import { Link } from '../components/Link';
 
 interface BlogPageProps {
   onNavigate: (page: PageRoute, serviceCategory?: string) => void;
@@ -39,11 +40,9 @@ function isSafeBlogImageUrl(raw?: string): raw is string {
 }
 
 export const BlogPage: React.FC<BlogPageProps> = ({
-  onNavigate,
   activeSlug,
-  onSelectPost,
 }) => {
-  const { blogs, pagesContent, profile } = useSiteData();
+  const { blogs, pagesContent } = useSiteData();
   const blogContent = pagesContent.blog;
   const [activeCategory, setActiveCategory] = useState<'All' | BlogCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -56,22 +55,6 @@ export const BlogPage: React.FC<BlogPageProps> = ({
   const selectedPost: BlogPost | undefined = activeSlug
     ? blogs.find((post) => post.slug === activeSlug)
     : undefined;
-
-  // Keep page <title> and <meta name="description"> synced for SEO when reading an article
-  useEffect(() => {
-    const metaDescEl = document.querySelector('meta[name="description"]');
-    if (selectedPost) {
-      document.title = `${selectedPost.title} — ${profile.brandName} Blog`;
-      if (metaDescEl) {
-        metaDescEl.setAttribute('content', selectedPost.metaDescription);
-      }
-    } else {
-      document.title = `Blog — ${profile.brandName} | Insights on AI, SEO, Video & Web`;
-      if (metaDescEl) {
-        metaDescEl.setAttribute('content', blogContent.bannerSubtitle);
-      }
-    }
-  }, [selectedPost, profile.brandName, blogContent.bannerSubtitle]);
 
   const filteredPosts = blogs.filter((post) => {
     const matchesCategory = activeCategory === 'All' || post.category === activeCategory;
@@ -97,13 +80,13 @@ export const BlogPage: React.FC<BlogPageProps> = ({
             
             {/* Breadcrumb Back Navigation */}
             <nav aria-label="Breadcrumb" className="mb-8">
-              <button
-                onClick={() => onSelectPost(null)}
+              <Link
+                to="/blog"
                 className="group inline-flex items-center gap-2 text-sm font-semibold text-[#626262] hover:text-[#E50914] transition-colors cursor-pointer"
               >
                 <span aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-1">&larr;</span>
                 <span>Back to All Articles</span>
-              </button>
+              </Link>
             </nav>
 
             {/* Article Header */}
@@ -240,9 +223,9 @@ export const BlogPage: React.FC<BlogPageProps> = ({
               className="pt-8 border-t border-[#E7E7E7] grid grid-cols-1 sm:grid-cols-2 gap-4"
             >
               {prevPost ? (
-                <button
-                  onClick={() => onSelectPost(prevPost.slug)}
-                  className="btn-brand-secondary text-left p-4 rounded-xl border border-[#E7E7E7] bg-white cursor-pointer group"
+                <Link
+                  to={`/blog/${prevPost.slug}`}
+                  className="btn-brand-secondary text-left p-4 rounded-xl border border-[#E7E7E7] bg-white cursor-pointer group block"
                 >
                   <span className="text-xs font-semibold text-[#626262] block mb-1">
                     &larr; Previous Article
@@ -250,15 +233,15 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                   <span className="text-sm font-bold text-[#171717] group-hover:text-[#E50914] transition-colors line-clamp-2">
                     {prevPost.title}
                   </span>
-                </button>
+                </Link>
               ) : (
                 <div />
               )}
 
               {nextPost && (
-                <button
-                  onClick={() => onSelectPost(nextPost.slug)}
-                  className="btn-brand-secondary text-left sm:text-right p-4 rounded-xl border border-[#E7E7E7] bg-white cursor-pointer group"
+                <Link
+                  to={`/blog/${nextPost.slug}`}
+                  className="btn-brand-secondary text-left sm:text-right p-4 rounded-xl border border-[#E7E7E7] bg-white cursor-pointer group block"
                 >
                   <span className="text-xs font-semibold text-[#626262] block mb-1">
                     Next Article &rarr;
@@ -266,7 +249,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                   <span className="text-sm font-bold text-[#171717] group-hover:text-[#E50914] transition-colors line-clamp-2">
                     {nextPost.title}
                   </span>
-                </button>
+                </Link>
               )}
             </nav>
 
@@ -283,13 +266,13 @@ export const BlogPage: React.FC<BlogPageProps> = ({
               Tell us what you are working on and our team can help you scope a practical solution.
             </p>
             <div className="pt-2">
-              <button
-                onClick={() => onNavigate('contact')}
+              <Link
+                to="/contact"
                 className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-sm inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>Start Your Project</span>
                 <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </button>
+              </Link>
             </div>
           </Reveal>
         </section>
@@ -297,7 +280,35 @@ export const BlogPage: React.FC<BlogPageProps> = ({
     );
   }
 
-  // Blog Index View (All 10 Articles)
+  // Unknown Article Slug Fallback
+  if (activeSlug && !selectedPost) {
+    return (
+      <div className="bg-white py-20 sm:py-28">
+        <div className="max-w-xl mx-auto px-4 sm:px-6 text-center space-y-5">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#E50914]">
+            Article Not Found
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-[#171717]">
+            This article does not exist
+          </h1>
+          <p className="text-sm text-[#626262]">
+            The article URL you visited may have been moved or unpublished. Explore all published guides below.
+          </p>
+          <div className="pt-2">
+            <Link
+              to="/blog"
+              className="btn-brand-primary inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-6 py-3 rounded-xl font-bold text-sm cursor-pointer"
+            >
+              <span>Browse All Articles</span>
+              <ArrowRightIcon className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Blog Index View (All Articles)
   return (
     <div className="bg-white">
       
@@ -414,9 +425,8 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                     className="bg-white border border-[#E7E7E7] rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:border-[#E50914] hover:-translate-y-1 transition-all duration-200 flex flex-col group"
                   >
                     {hasThumbnail && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectPost(post.slug)}
+                      <Link
+                        to={`/blog/${post.slug}`}
                         className="aspect-[16/9] w-full overflow-hidden bg-[#F8F9FB] border-b border-[#E7E7E7] block cursor-pointer focus:outline-none"
                         aria-label={`Read ${post.title}`}
                       >
@@ -428,7 +438,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                           onError={() => markImageBroken(`card:${post.id}:${post.image}`)}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] block"
                         />
-                      </button>
+                      </Link>
                     )}
 
                     <div className="p-6 sm:p-7 flex flex-col justify-between flex-1">
@@ -443,12 +453,12 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                         </div>
 
                         <h2 className="text-lg sm:text-xl font-bold text-[#171717] group-hover:text-[#E50914] transition-colors leading-snug mb-3">
-                          <button
-                            onClick={() => onSelectPost(post.slug)}
+                          <Link
+                            to={`/blog/${post.slug}`}
                             className="text-left cursor-pointer focus:outline-none focus-visible:underline"
                           >
                             {String(idx + 1).padStart(2, '0')}. {post.title}
-                          </button>
+                          </Link>
                         </h2>
 
                         <p className="text-xs sm:text-sm text-[#626262] leading-relaxed line-clamp-3">
@@ -458,13 +468,13 @@ export const BlogPage: React.FC<BlogPageProps> = ({
 
                       <div className="mt-6 pt-4 border-t border-[#E7E7E7] flex items-center justify-between">
                         <span className="text-xs text-[#626262] font-medium">{post.readTime}</span>
-                        <button
-                          onClick={() => onSelectPost(post.slug)}
+                        <Link
+                          to={`/blog/${post.slug}`}
                           className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#171717] group-hover:text-[#E50914] transition-colors cursor-pointer"
                         >
                           <span>Read Article</span>
                           <ArrowRightIcon className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                        </button>
+                        </Link>
                       </div>
                     </div>
                   </motion.article>
@@ -488,12 +498,12 @@ export const BlogPage: React.FC<BlogPageProps> = ({
             {blogContent.ctaSubtitle}
           </p>
           <div className="pt-2">
-            <button
-              onClick={() => onNavigate('contact')}
-              className="btn-brand-primary bg-[#E50914] hover:bg-[#C6000D] text-white px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-lg cursor-pointer"
+            <Link
+              to="/contact"
+              className="btn-brand-primary inline-block bg-[#E50914] hover:bg-[#C6000D] text-white px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-lg cursor-pointer"
             >
               {blogContent.ctaButtonLabel}
-            </button>
+            </Link>
           </div>
         </Reveal>
       </section>

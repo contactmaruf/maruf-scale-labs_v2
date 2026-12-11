@@ -6,6 +6,7 @@ import { useSiteData } from '../context/SiteDataContext';
 import { ArrowRightIcon } from '../components/Icons';
 import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
 import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
+import { Link } from '../components/Link';
 
 interface CustomPageViewProps {
   slug: string;
@@ -32,32 +33,21 @@ export const CustomPageView: React.FC<CustomPageViewProps> = ({ slug, onNavigate
     (p) => p.slug === slug && p.published
   );
 
-  const handleTargetClick = (target?: string) => {
+  const resolveInternalPath = (target?: string): string => {
     const clean = (target || '').trim();
-    if (!clean) {
-      onNavigate('contact');
-      return;
-    }
+    if (!clean) return '/contact';
 
     if (clean.startsWith('#/') || clean.startsWith('/')) {
       const normalized = clean.replace(/^#?\//, '').replace(/\/+$/, '').toLowerCase();
-      if (!normalized) {
-        onNavigate('home');
-        return;
-      }
-      if (normalized.startsWith('services/')) {
-        onNavigate('services', normalized.slice('services/'.length));
-        return;
-      }
-      if (BUILTIN_ROUTES.has(normalized as PageRoute)) {
-        onNavigate(normalized as PageRoute);
-        return;
-      }
-      onNavigate('custom', normalized);
-      return;
+      if (!normalized || normalized === 'home') return '/';
+      if (normalized.startsWith('services/')) return `/services/${normalized.slice('services/'.length)}`;
+      if (normalized.startsWith('portfolio/')) return `/portfolio/${normalized.slice('portfolio/'.length)}`;
+      if (normalized.startsWith('blog/')) return `/blog/${normalized.slice('blog/'.length)}`;
+      if (BUILTIN_ROUTES.has(normalized as PageRoute)) return `/${normalized}`;
+      return `/${normalized}`;
     }
 
-    onNavigate('contact');
+    return '/contact';
   };
 
   const isExternalUrl = (target?: string): string | null => {
@@ -88,13 +78,13 @@ export const CustomPageView: React.FC<CustomPageViewProps> = ({ slug, onNavigate
             The page &ldquo;/{slug}&rdquo; could not be found or is currently saved as a draft.
           </p>
           <div className="pt-2">
-            <button
-              onClick={() => onNavigate('home')}
+            <Link
+              to="/"
               className="btn-brand-primary inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-6 py-3 rounded-xl text-sm font-bold cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Return to Home</span>
-            </button>
+            </Link>
           </div>
         </div>
       </div>
@@ -140,13 +130,13 @@ export const CustomPageView: React.FC<CustomPageViewProps> = ({ slug, onNavigate
                   <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </a>
               ) : (
-                <button
-                  onClick={() => handleTargetClick(page.heroCtaTarget)}
+                <Link
+                  to={resolveInternalPath(page.heroCtaTarget)}
                   className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-sm inline-flex items-center gap-2 cursor-pointer"
                 >
                   <span>{page.heroCtaLabel}</span>
                   <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </button>
+                </Link>
               )}
             </div>
           )}
@@ -195,13 +185,13 @@ export const CustomPageView: React.FC<CustomPageViewProps> = ({ slug, onNavigate
                         <ArrowRightIcon className="w-4 h-4" />
                       </a>
                     ) : (
-                      <button
-                        onClick={() => handleTargetClick(section.buttonTarget)}
+                      <Link
+                        to={resolveInternalPath(section.buttonTarget)}
                         className="btn-brand-primary bg-[#E50914] hover:bg-[#C6000D] text-white px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-lg inline-flex items-center gap-2 cursor-pointer"
                       >
                         <span>{section.buttonLabel}</span>
                         <ArrowRightIcon className="w-4 h-4" />
-                      </button>
+                      </Link>
                     )}
                   </div>
                 )}

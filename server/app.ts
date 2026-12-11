@@ -86,7 +86,6 @@ export function createApiApp(): express.Express {
       configured,
       viaEnv: configured,
       provider: 'supabase',
-      emailHint: 'contact.maruf27@gmail.com',
     });
   });
 
@@ -482,11 +481,12 @@ export function createApiApp(): express.Express {
 
   // --- Dynamic SEO: sitemap.xml (/api/sitemap) & robots.txt ---
   const handleSitemap = async (req: Request, res: Response) => {
-    const [seo, blogs, customPages, skills] = await Promise.all([
+    const [seo, blogs, customPages, skills, projects] = await Promise.all([
       store.getSeo(),
       store.listBlogs(),
       store.listCustomPages(),
       store.listSkills(),
+      store.listProjects(),
     ]);
     const baseUrl = resolveBaseUrl(req, seo.canonicalUrl);
     const today = new Date().toISOString().split('T')[0];
@@ -503,21 +503,24 @@ export function createApiApp(): express.Express {
       '/refund-policy',
     ];
     const servicePaths = skills.map((s) => `/services/${getServiceSlug(s)}`);
+    const projectPaths = projects.map((p) => `/portfolio/${getServiceSlug({ title: p.title })}`);
     const customPaths = customPages.filter((p) => p.published).map((p) => `/${p.slug}`);
     const blogPaths = blogs.map((b) => `/blog/${b.slug}`);
-    const urls = [...corePaths, ...servicePaths, ...customPaths, ...blogPaths];
+    const urls = Array.from(
+      new Set([...corePaths, ...servicePaths, ...projectPaths, ...customPaths, ...blogPaths])
+    );
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map(
         (route, idx) =>
           `  <url>\n    <loc>${escapeXml(`${baseUrl}${route === '/' ? '' : route}`)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${
-            idx === 0 ? '1.0' : idx < corePaths.length + servicePaths.length + customPaths.length ? '0.8' : '0.6'
+            idx === 0 ? '1.0' : idx < corePaths.length + servicePaths.length + customPaths.length ? '0.8' : '0.7'
           }</priority>\n  </url>`
       )
       .join('\n')}\n</urlset>`;
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     res.send(xml);
   };
 

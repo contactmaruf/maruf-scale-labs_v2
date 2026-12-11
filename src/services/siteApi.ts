@@ -69,7 +69,6 @@ export const siteApi = {
           configured: true,
           viaEnv: true,
           provider: 'supabase',
-          emailHint: 'contact.maruf27@gmail.com',
         })
       : apiRequest<AdminAuthStatus>('/api/admin/status'),
 

@@ -19,6 +19,7 @@ import { ResponsiveVideo, isSafeVideoUrl } from '../components/ResponsiveVideo';
 import { getServiceSlug } from '../utils/serviceSlug';
 import { getServiceSubPageDetail, ServiceOfferingItem } from '../data/servicePageDetails';
 import { ServiceOrderModal } from '../components/ServiceOrderModal';
+import { Link } from '../components/Link';
 
 interface ServicesPageProps {
   onNavigate: (page: PageRoute, optionOrSlug?: string) => void;
@@ -70,13 +71,13 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
             service catalog to select an active capability.
           </p>
           <div className="pt-2">
-            <button
-              onClick={() => onNavigate('services')}
+            <Link
+              to="/services"
               className="btn-brand-primary inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-6 py-3 rounded-xl text-sm font-bold cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>View All Services</span>
-            </button>
+            </Link>
           </div>
         </div>
       </div>
@@ -101,13 +102,13 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
           >
             {/* Breadcrumb Back Navigation */}
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-[#626262]">
-              <button
-                onClick={() => onNavigate('services')}
+              <Link
+                to="/services"
                 className="inline-flex items-center gap-1.5 hover:text-[#E50914] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All Services</span>
-              </button>
+              </Link>
               <span aria-hidden="true">/</span>
               <span className="text-[#171717] truncate">{selectedService.title}</span>
             </nav>
@@ -140,19 +141,20 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-              <button
-                onClick={() => onNavigate('contact', selectedService.title)}
+              <Link
+                to="/contact"
+                contactService={selectedService.title}
                 className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-6 py-3.5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Start a {selectedService.title} Project</span>
                 <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </button>
-              <button
-                onClick={() => onNavigate('services')}
+              </Link>
+              <Link
+                to="/services"
                 className="btn-brand-secondary bg-white text-[#171717] border border-[#E7E7E7] px-6 py-3.5 rounded-xl text-sm font-bold inline-flex items-center justify-center cursor-pointer"
               >
                 Explore All Services
-              </button>
+              </Link>
             </div>
 
             {isSafeVideoUrl(selectedService.videoUrl) && (
@@ -250,15 +252,13 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                         <span>Let&apos;s Do It</span>
                         <ArrowRightIcon className="w-4 h-4 shrink-0" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onNavigate('contact', `${selectedService.title} — ${offering.title}`)
-                        }
+                      <Link
+                        to="/contact"
+                        contactService={`${selectedService.title} — ${offering.title}`}
                         className="btn-brand-secondary flex-1 bg-white border border-[#E7E7E7] hover:border-[#E50914] text-[#171717] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center cursor-pointer min-h-[42px] whitespace-nowrap"
                       >
                         <span>Request Custom Quote</span>
-                      </button>
+                      </Link>
                     </div>
                   </Reveal>
                 ))}
@@ -433,20 +433,20 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                 <h2 className="text-lg sm:text-xl font-extrabold text-[#171717]">
                   Other Services We Offer
                 </h2>
-                <button
-                  onClick={() => onNavigate('services')}
+                <Link
+                  to="/services"
                   className="text-xs font-bold text-[#E50914] hover:text-[#C6000D] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <span>View full catalog</span>
                   <ArrowRightIcon className="w-3.5 h-3.5" />
-                </button>
+                </Link>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {otherServices.map((other) => (
-                  <button
+                  <Link
                     key={other.id}
-                    onClick={() => onNavigate('services', getServiceSlug(other))}
+                    to={`/services/${getServiceSlug(other)}`}
                     className="group text-left bg-white border border-[#E7E7E7] hover:border-[#E50914] rounded-xl p-5 transition-all duration-200 cursor-pointer flex items-start gap-3.5"
                   >
                     <div className="w-10 h-10 rounded-lg bg-[#F8F9FB] border border-[#E7E7E7] text-[#171717] group-hover:bg-[#E50914] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
@@ -458,7 +458,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                       </div>
                       <p className="text-xs text-[#626262] mt-1 line-clamp-2">{other.shortDesc}</p>
                     </div>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -479,13 +479,14 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
               and clear milestone proposal.
             </p>
             <div className="pt-2">
-              <button
-                onClick={() => onNavigate('contact', selectedService.title)}
+              <Link
+                to="/contact"
+                contactService={selectedService.title}
                 className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-sm inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>Request {selectedService.title} Proposal</span>
                 <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </button>
+              </Link>
             </div>
           </Reveal>
         </section>
@@ -524,13 +525,13 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
           {skills.length > 0 && (
             <div className="pt-4 flex flex-wrap items-center justify-center gap-2 max-w-3xl mx-auto">
               {skills.map((service) => (
-                <button
+                <Link
                   key={service.id}
-                  onClick={() => onNavigate('services', getServiceSlug(service))}
+                  to={`/services/${getServiceSlug(service)}`}
                   className="px-3.5 py-2 rounded-lg bg-white border border-[#E7E7E7] hover:border-[#E50914] hover:text-[#E50914] text-xs font-semibold text-[#171717] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {service.title}
-                </button>
+                </Link>
               ))}
             </div>
           )}
@@ -559,12 +560,12 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                       Service {String(idx + 1).padStart(2, '0')}
                     </span>
                     <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717]">
-                      <button
-                        onClick={() => onNavigate('services', serviceSlug)}
+                      <Link
+                        to={`/services/${serviceSlug}`}
                         className="text-left hover:text-[#E50914] transition-colors cursor-pointer"
                       >
                         {service.title}
-                      </button>
+                      </Link>
                     </h2>
                     <p className="text-sm sm:text-base text-[#626262] leading-relaxed">
                       {service.fullDesc || service.shortDesc}
@@ -575,19 +576,20 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
                       </p>
                     )}
                     <div className="pt-2 flex flex-wrap items-center gap-3">
-                      <button
-                        onClick={() => onNavigate('services', serviceSlug)}
+                      <Link
+                        to={`/services/${serviceSlug}`}
                         className="btn-brand-primary group inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#C6000D] text-white px-5 py-2.5 rounded-lg text-sm font-semibold cursor-pointer"
                       >
                         <span>View Service Page</span>
                         <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                      </button>
-                      <button
-                        onClick={() => onNavigate('contact', service.title)}
+                      </Link>
+                      <Link
+                        to="/contact"
+                        contactService={service.title}
                         className="btn-brand-secondary inline-flex items-center gap-2 bg-white border border-[#E7E7E7] text-[#171717] px-4 py-2.5 rounded-lg text-sm font-semibold cursor-pointer"
                       >
                         <span>Request Quote</span>
-                      </button>
+                      </Link>
                     </div>
                   </Reveal>
 
@@ -678,13 +680,13 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, activeSl
             {svcContent.ctaSubtitle}
           </p>
           <div className="pt-2">
-            <button
-              onClick={() => onNavigate('contact')}
+            <Link
+              to="/contact"
               className="btn-brand-primary group bg-[#E50914] hover:bg-[#C6000D] text-white px-7 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <span>{svcContent.ctaButtonLabel}</span>
               <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
+            </Link>
           </div>
         </Reveal>
       </section>

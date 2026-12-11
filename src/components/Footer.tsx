@@ -3,6 +3,7 @@ import { PageRoute } from '../types';
 import { Reveal } from './MotionPrimitives';
 import { useSiteData } from '../context/SiteDataContext';
 import { getServiceSlug } from '../utils/serviceSlug';
+import { Link } from './Link';
 
 interface FooterProps {
   onNavigate: (page: PageRoute, optionOrSlug?: string) => void;
@@ -77,45 +78,45 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">Navigation</h4>
             <ul className="space-y-2.5 text-sm text-gray-400">
               <li>
-                <button onClick={() => onNavigate('home')} className="hover:text-[#E50914] transition-colors cursor-pointer text-left">
+                <Link to="/" className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block">
                   Home
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('about')} className="hover:text-[#E50914] transition-colors cursor-pointer text-left">
+                <Link to="/about" className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block">
                   About Us
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('services')} className="hover:text-[#E50914] transition-colors cursor-pointer text-left">
+                <Link to="/services" className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block">
                   Services
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('portfolio')} className="hover:text-[#E50914] transition-colors cursor-pointer text-left">
+                <Link to="/portfolio" className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block">
                   Portfolio
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('blog')} className="hover:text-[#E50914] transition-colors cursor-pointer text-left">
+                <Link to="/blog" className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block">
                   Blog
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('contact')} className="hover:text-[#E50914] transition-colors cursor-pointer text-left">
+                <Link to="/contact" className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block">
                   Contact
-                </button>
+                </Link>
               </li>
               {customPages
-                .filter((p) => p.published && p.showInFooter)
+                .filter((p) => p.published && (p.showInFooter || !p.showInNav))
                 .map((p) => (
                   <li key={p.id}>
-                    <button
-                      onClick={() => onNavigate('custom', p.slug)}
-                      className="hover:text-[#E50914] transition-colors cursor-pointer text-left"
+                    <Link
+                      to={`/${p.slug}`}
+                      className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block"
                     >
                       {p.title}
-                    </button>
+                    </Link>
                   </li>
                 ))}
             </ul>
@@ -125,14 +126,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">Capabilities</h4>
             <ul className="space-y-2.5 text-sm text-gray-400">
-              {skills.slice(0, 6).map((svc) => (
+              {skills.map((svc) => (
                 <li key={svc.id}>
-                  <button
-                    onClick={() => onNavigate('services', getServiceSlug(svc))}
-                    className="hover:text-[#E50914] transition-colors cursor-pointer text-left"
+                  <Link
+                    to={`/services/${getServiceSlug(svc)}`}
+                    className="hover:text-[#E50914] transition-colors cursor-pointer text-left inline-block"
                   >
                     {svc.title}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -155,12 +156,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </span>
               </p>
               <div className="pt-2">
-                <button
-                  onClick={() => onNavigate('contact')}
-                  className="text-xs uppercase tracking-wider font-bold text-[#E50914] hover:text-white transition-colors cursor-pointer"
+                <Link
+                  to="/contact"
+                  className="text-xs uppercase tracking-wider font-bold text-[#E50914] hover:text-white transition-colors cursor-pointer inline-block"
                 >
                   Start Project Inquiry &rarr;
-                </button>
+                </Link>
               </div>
             </div>
           </div>
@@ -170,26 +171,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
           <p>&copy; {currentYear} {profile.brandName}. {footerContent.copyrightNote}</p>
           <div className="flex flex-wrap items-center gap-4 text-xs">
-            <button
-              onClick={() => onNavigate('privacy-policy')}
+            <Link
+              to="/privacy-policy"
               className="hover:text-[#E50914] transition-colors cursor-pointer"
             >
               Privacy Policy
-            </button>
+            </Link>
             <span className="text-gray-600">&bull;</span>
-            <button
-              onClick={() => onNavigate('terms-of-service')}
+            <Link
+              to="/terms-of-service"
               className="hover:text-[#E50914] transition-colors cursor-pointer"
             >
               Terms of Service
-            </button>
+            </Link>
             <span className="text-gray-600">&bull;</span>
-            <button
-              onClick={() => onNavigate('refund-policy')}
+            <Link
+              to="/refund-policy"
               className="hover:text-[#E50914] transition-colors cursor-pointer"
             >
               Refund Policy
-            </button>
+            </Link>
           </div>
         </div>
       </Reveal>

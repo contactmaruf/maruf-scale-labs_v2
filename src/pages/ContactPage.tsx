@@ -14,13 +14,12 @@ interface ContactPageProps {
 export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
   const { profile, skills, pagesContent } = useSiteData();
   const contactContent = pagesContent.contact;
-  const defaultServiceTitle = skills[0]?.title || 'AI Solutions & Automation';
 
   const [formData, setFormData] = useState<ContactFormData>({
     fullName: '',
     workEmail: '',
     companyName: '',
-    service: initialService || defaultServiceTitle,
+    service: initialService || '',
     budget: '',
     message: '',
   });
@@ -53,6 +52,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
       newErrors.workEmail = 'Please provide a valid work email address.';
     }
 
+    if (!formData.service.trim()) {
+      newErrors.service = 'Please select a service.';
+    }
+
     if (!formData.message.trim()) {
       newErrors.message = 'Please provide details about your project or goal.';
     } else if (formData.message.trim().length < 15) {
@@ -80,7 +83,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
         fullName: '',
         workEmail: '',
         companyName: '',
-        service: initialService || defaultServiceTitle,
+        service: initialService || '',
         budget: '',
         message: '',
       });
@@ -227,16 +230,23 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label htmlFor="service" className="block text-xs font-bold uppercase tracking-wider text-[#171717] mb-1.5">
-                      Service Interested In
+                      Service Interested In <span className="text-[#E50914]">*</span>
                     </label>
                     <select
                       id="service"
                       name="service"
                       value={formData.service}
                       onChange={handleChange}
+                      aria-invalid={!!errors.service}
+                      aria-describedby={errors.service ? 'service-error' : undefined}
                       disabled={isSubmitting}
-                      className="w-full px-4 py-3 rounded-xl border border-[#E7E7E7] hover:border-gray-400 bg-white text-sm text-[#171717] transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] min-h-[44px]"
+                      className={`w-full px-4 py-3 rounded-xl border bg-white text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] min-h-[44px] ${
+                        formData.service ? 'text-[#171717]' : 'text-[#626262]'
+                      } ${
+                        errors.service ? 'border-red-500 bg-red-50/20' : 'border-[#E7E7E7] hover:border-gray-400'
+                      }`}
                     >
+                      <option value="" disabled>Select your service</option>
                       {skills.map((svc) => (
                         <option key={svc.id} value={svc.title}>
                           {svc.title}
@@ -249,6 +259,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialService }) => {
                         )}
                       <option value="Integrated / Multiple Services">Integrated / Multiple Services</option>
                     </select>
+                    {errors.service && <p id="service-error" className="mt-1 text-xs text-red-600 font-medium">{errors.service}</p>}
                   </div>
 
                   <div>

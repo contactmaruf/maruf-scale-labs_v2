@@ -1,4 +1,4 @@
-import { SkillServiceItem } from '../types';
+import { ProjectItem, SkillServiceItem } from '../types';
 
 export function slugifyServiceTitle(title: string): string {
   return title
@@ -15,4 +15,9 @@ export function getServiceSlug(service: Pick<SkillServiceItem, 'slug' | 'title'>
     return slugifyServiceTitle(service.slug);
   }
   return slugifyServiceTitle(service.title);
+}
+
+export function getProjectSlug(project: Pick<ProjectItem, 'id' | 'title'>): string {
+  const fromTitle = slugifyServiceTitle(project.title);
+  return fromTitle || slugifyServiceTitle(project.id);
 }

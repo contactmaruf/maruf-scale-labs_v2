@@ -24,7 +24,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
   const [form, setForm] = useState<SiteProfile>(profile);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [loginEmail, setLoginEmail] = useState(adminEmail || 'contact.maruf27@gmail.com');
+  const [loginEmail, setLoginEmail] = useState(adminEmail || '');
   const [newPassword, setNewPassword] = useState('');
   const [isUpdatingCreds, setIsUpdatingCreds] = useState(false);
 

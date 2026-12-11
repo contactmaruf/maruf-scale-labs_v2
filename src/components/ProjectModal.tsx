@@ -3,11 +3,12 @@ import { ExternalLink, Github } from 'lucide-react';
 import { ProjectItem } from '../types';
 import { CloseIcon, CheckCircleIcon, ArrowRightIcon } from './Icons';
 import { ResponsiveVideo, isSafeVideoUrl } from './ResponsiveVideo';
+import { Link } from './Link';
 
 interface ProjectModalProps {
   project: ProjectItem | null;
   onClose: () => void;
-  onContactClick: (serviceCategory?: string) => void;
+  onContactClick?: (serviceCategory?: string) => void;
 }
 
 function isSafeHttpUrl(url?: string): url is string {
@@ -20,7 +21,7 @@ function isSafeHttpUrl(url?: string): url is string {
   }
 }
 
-export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, onContactClick }) => {
+export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
   useEffect(() => {
     if (!project) return;
 
@@ -168,16 +169,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
             >
               Close Overview
             </button>
-            <button
-              onClick={() => {
-                onClose();
-                onContactClick(project.category);
-              }}
+            <Link
+              to="/contact"
+              contactService={project.category}
+              onClick={onClose}
               className="btn-brand-primary group w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[#E50914] hover:bg-[#C6000D] text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Discuss a Similar Project</span>
               <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
+            </Link>
           </div>
         </div>
       </div>

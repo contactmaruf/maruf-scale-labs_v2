@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { PageRoute } from './types';
 import { Navbar } from './components/Navbar';
@@ -7,6 +7,7 @@ import { ChatAssistant } from './components/ChatAssistant';
 import { CustomCursor } from './components/CustomCursor';
 import { HeadAndTrackingManager } from './components/HeadAndTrackingManager';
 import { SiteDataProvider } from './context/SiteDataContext';
+import { RouterNavigationOptions, RouterProvider } from './context/RouterContext';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ServicesPage } from './pages/ServicesPage';
@@ -35,6 +36,7 @@ interface ParsedRoute {
   page: PageRoute;
   blogSlug: string | null;
   serviceSlug: string | null;
+  projectSlug: string | null;
   customSlug: string | null;
 }
 
@@ -43,33 +45,86 @@ const normalizeSegment = (raw: string): string =>
 
 const parseSegments = (normalized: string): ParsedRoute => {
   if (normalized === '' || normalized === 'home') {
-    return { page: 'home', blogSlug: null, serviceSlug: null, customSlug: null };
+    return {
+      page: 'home',
+      blogSlug: null,
+      serviceSlug: null,
+      projectSlug: null,
+      customSlug: null,
+    };
   }
 
   const [head, ...rest] = normalized.split('/');
   if (head === 'blog') {
     const slug = rest.length > 0 ? rest.join('/') : null;
-    return { page: 'blog', blogSlug: slug || null, serviceSlug: null, customSlug: null };
+    return {
+      page: 'blog',
+      blogSlug: slug || null,
+      serviceSlug: null,
+      projectSlug: null,
+      customSlug: null,
+    };
   }
 
   if (head === 'services') {
     const slug = rest.length > 0 ? rest.join('/') : null;
-    return { page: 'services', blogSlug: null, serviceSlug: slug || null, customSlug: null };
+    return {
+      page: 'services',
+      blogSlug: null,
+      serviceSlug: slug || null,
+      projectSlug: null,
+      customSlug: null,
+    };
+  }
+
+  if (head === 'portfolio') {
+    const slug = rest.length > 0 ? rest.join('/') : null;
+    return {
+      page: 'portfolio',
+      blogSlug: null,
+      serviceSlug: null,
+      projectSlug: slug || null,
+      customSlug: null,
+    };
   }
 
   if (head === 'privacy') {
-    return { page: 'privacy-policy', blogSlug: null, serviceSlug: null, customSlug: null };
+    return {
+      page: 'privacy-policy',
+      blogSlug: null,
+      serviceSlug: null,
+      projectSlug: null,
+      customSlug: null,
+    };
   }
 
   if (head === 'terms') {
-    return { page: 'terms-of-service', blogSlug: null, serviceSlug: null, customSlug: null };
+    return {
+      page: 'terms-of-service',
+      blogSlug: null,
+      serviceSlug: null,
+      projectSlug: null,
+      customSlug: null,
+    };
   }
 
   if (head !== 'custom' && VALID_ROUTES.includes(head as PageRoute)) {
-    return { page: head as PageRoute, blogSlug: null, serviceSlug: null, customSlug: null };
+    return {
+      page: head as PageRoute,
+      blogSlug: null,
+      serviceSlug: null,
+      projectSlug: null,
+      customSlug: null,
+    };
   }
 
-  return { page: 'custom', blogSlug: null, serviceSlug: null, customSlug: head };
+  return {
+    page: 'custom',
+    blogSlug: null,
+    serviceSlug: null,
+    projectSlug: null,
+    customSlug: head,
+  };
 };
 
 const buildPath = (page: PageRoute, optionOrSlug?: string): string => {
@@ -81,6 +136,10 @@ const buildPath = (page: PageRoute, optionOrSlug?: string): string => {
   if (page === 'services') {
     const slug = normalizeSegment(optionOrSlug || '');
     return slug ? `/services/${slug}` : '/services';
+  }
+  if (page === 'portfolio') {
+    const slug = normalizeSegment(optionOrSlug || '');
+    return slug ? `/portfolio/${slug}` : '/portfolio';
   }
   if (page === 'custom') {
     const slug = normalizeSegment(optionOrSlug || '');
@@ -100,7 +159,13 @@ const resolveRouteFromLocation = (): ParsedRoute => {
 
   const rawPath = window.location.pathname;
   if (rawPath === '/' || rawPath === '') {
-    return { page: 'home', blogSlug: null, serviceSlug: null, customSlug: null };
+    return {
+      page: 'home',
+      blogSlug: null,
+      serviceSlug: null,
+      projectSlug: null,
+      customSlug: null,
+    };
   }
 
   return parseSegments(normalizeSegment(rawPath));
@@ -111,6 +176,7 @@ export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<PageRoute>(initial.page);
   const [activeBlogSlug, setActiveBlogSlug] = useState<string | null>(initial.blogSlug);
   const [activeServiceSlug, setActiveServiceSlug] = useState<string | null>(initial.serviceSlug);
+  const [activeProjectSlug, setActiveProjectSlug] = useState<string | null>(initial.projectSlug);
   const [activeCustomSlug, setActiveCustomSlug] = useState<string | null>(initial.customSlug);
   const [selectedServiceForContact, setSelectedServiceForContact] = useState<string | undefined>(
     undefined
@@ -127,73 +193,130 @@ export const App: React.FC = () => {
       const resolved = resolveRouteFromLocation();
       const cleanPath = buildPath(
         resolved.page,
-        resolved.blogSlug || resolved.serviceSlug || resolved.customSlug || undefined
+        resolved.blogSlug ||
+          resolved.serviceSlug ||
+          resolved.projectSlug ||
+          resolved.customSlug ||
+          undefined
       );
       window.history.replaceState(null, '', cleanPath);
     }
   }, []);
 
-  const pushCleanPath = (targetPath: string) => {
+  const pushCleanPath = useCallback((targetPath: string) => {
     if (window.location.pathname !== targetPath || window.location.hash !== '') {
       window.history.pushState(null, '', targetPath);
     }
-  };
+  }, []);
 
-  const navigateTo = (page: PageRoute, optionOrSlug?: string) => {
-    if (page === 'custom') {
-      const slug = normalizeSegment(optionOrSlug || '');
-      if (!slug) {
-        navigateTo('home');
+  const navigateTo = useCallback(
+    (page: PageRoute, optionOrSlug?: string) => {
+      if (page === 'custom') {
+        const slug = normalizeSegment(optionOrSlug || '');
+        if (!slug) {
+          navigateTo('home');
+          return;
+        }
+        if (slug === 'privacy') {
+          navigateTo('privacy-policy');
+          return;
+        }
+        if (slug === 'terms') {
+          navigateTo('terms-of-service');
+          return;
+        }
+        setCurrentPage('custom');
+        setActiveCustomSlug(slug);
+        setActiveBlogSlug(null);
+        setActiveServiceSlug(null);
+        setActiveProjectSlug(null);
+        pushCleanPath(`/${slug}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      if (slug === 'privacy') {
-        navigateTo('privacy-policy');
+
+      if (page === 'services') {
+        const slug = normalizeSegment(optionOrSlug || '');
+        setCurrentPage('services');
+        setActiveServiceSlug(slug || null);
+        setActiveBlogSlug(null);
+        setActiveProjectSlug(null);
+        setActiveCustomSlug(null);
+        pushCleanPath(buildPath('services', slug || undefined));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      if (slug === 'terms') {
-        navigateTo('terms-of-service');
+
+      if (page === 'portfolio') {
+        const slug = normalizeSegment(optionOrSlug || '');
+        setCurrentPage('portfolio');
+        setActiveProjectSlug(slug || null);
+        setActiveBlogSlug(null);
+        setActiveServiceSlug(null);
+        setActiveCustomSlug(null);
+        pushCleanPath(buildPath('portfolio', slug || undefined));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      setCurrentPage('custom');
-      setActiveCustomSlug(slug);
+
+      if (page === 'blog') {
+        const slug = normalizeSegment(optionOrSlug || '');
+        setCurrentPage('blog');
+        setActiveBlogSlug(slug || null);
+        setActiveServiceSlug(null);
+        setActiveProjectSlug(null);
+        setActiveCustomSlug(null);
+        pushCleanPath(buildPath('blog', slug || undefined));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (page === 'contact') {
+        setSelectedServiceForContact(optionOrSlug || undefined);
+      }
+
+      const nextPage: PageRoute = VALID_ROUTES.includes(page) ? page : 'home';
+      setCurrentPage(nextPage);
       setActiveBlogSlug(null);
       setActiveServiceSlug(null);
-      pushCleanPath(`/${slug}`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    if (page === 'services') {
-      const slug = normalizeSegment(optionOrSlug || '');
-      setCurrentPage('services');
-      setActiveServiceSlug(slug || null);
-      setActiveBlogSlug(null);
+      setActiveProjectSlug(null);
       setActiveCustomSlug(null);
-      pushCleanPath(buildPath('services', slug || undefined));
+      pushCleanPath(buildPath(nextPage));
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
+    },
+    [pushCleanPath]
+  );
 
-    if (page === 'contact' && optionOrSlug) {
-      setSelectedServiceForContact(optionOrSlug);
-    }
-
-    const nextPage: PageRoute = VALID_ROUTES.includes(page) ? page : 'home';
-    setCurrentPage(nextPage);
-    setActiveBlogSlug(null);
-    setActiveServiceSlug(null);
-    setActiveCustomSlug(null);
-    pushCleanPath(buildPath(nextPage));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const navigateToPath = useCallback(
+    (to: string, options?: RouterNavigationOptions) => {
+      const resolved = parseSegments(normalizeSegment(to));
+      if (resolved.page === 'contact') {
+        navigateTo('contact', options?.contactService);
+        return;
+      }
+      if (resolved.page === 'services') {
+        navigateTo('services', resolved.serviceSlug || undefined);
+        return;
+      }
+      if (resolved.page === 'portfolio') {
+        navigateTo('portfolio', resolved.projectSlug || undefined);
+        return;
+      }
+      if (resolved.page === 'blog') {
+        navigateTo('blog', resolved.blogSlug || undefined);
+        return;
+      }
+      if (resolved.page === 'custom') {
+        navigateTo('custom', resolved.customSlug || undefined);
+        return;
+      }
+      navigateTo(resolved.page);
+    },
+    [navigateTo]
+  );
 
   const selectBlogPost = (slug: string | null) => {
-    setCurrentPage('blog');
-    setActiveBlogSlug(slug);
-    setActiveServiceSlug(null);
-    setActiveCustomSlug(null);
-    pushCleanPath(buildPath('blog', slug || undefined));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo('blog', slug || undefined);
   };
 
   useEffect(() => {
@@ -208,6 +331,7 @@ export const App: React.FC = () => {
       setCurrentPage((prev) => (prev === resolved.page ? prev : resolved.page));
       setActiveBlogSlug((prev) => (prev === resolved.blogSlug ? prev : resolved.blogSlug));
       setActiveServiceSlug((prev) => (prev === resolved.serviceSlug ? prev : resolved.serviceSlug));
+      setActiveProjectSlug((prev) => (prev === resolved.projectSlug ? prev : resolved.projectSlug));
       setActiveCustomSlug((prev) => (prev === resolved.customSlug ? prev : resolved.customSlug));
     };
 
@@ -226,7 +350,7 @@ export const App: React.FC = () => {
       case 'services':
         return <ServicesPage onNavigate={navigateTo} activeSlug={activeServiceSlug} />;
       case 'portfolio':
-        return <PortfolioPage onNavigate={navigateTo} />;
+        return <PortfolioPage onNavigate={navigateTo} activeSlug={activeProjectSlug} />;
       case 'blog':
         return (
           <BlogPage
@@ -259,47 +383,50 @@ export const App: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <SiteDataProvider>
-        <HeadAndTrackingManager
-          currentPage={currentPage}
-          activeBlogSlug={activeBlogSlug}
-          activeServiceSlug={activeServiceSlug}
-          activeCustomSlug={activeCustomSlug}
-        />
+      <RouterProvider navigateToPath={navigateToPath}>
+        <SiteDataProvider>
+          <HeadAndTrackingManager
+            currentPage={currentPage}
+            activeBlogSlug={activeBlogSlug}
+            activeServiceSlug={activeServiceSlug}
+            activeProjectSlug={activeProjectSlug}
+            activeCustomSlug={activeCustomSlug}
+          />
 
-        {isAdminRoute ? (
-          <div className="min-h-screen bg-[#F8F9FB] text-[#171717] font-sans selection:bg-[#E50914] selection:text-white">
-            <AdminPage onNavigate={navigateTo} />
-          </div>
-        ) : (
-          <div className="min-h-screen bg-white text-[#171717] flex flex-col font-sans selection:bg-[#E50914] selection:text-white overflow-x-clip">
-            <CustomCursor />
-            <Navbar
-              currentPage={currentPage}
-              activeServiceSlug={activeServiceSlug}
-              activeCustomSlug={activeCustomSlug}
-              onNavigate={navigateTo}
-            />
+          {isAdminRoute ? (
+            <div className="min-h-screen bg-[#F8F9FB] text-[#171717] font-sans selection:bg-[#E50914] selection:text-white">
+              <AdminPage onNavigate={navigateTo} />
+            </div>
+          ) : (
+            <div className="min-h-screen bg-white text-[#171717] flex flex-col font-sans selection:bg-[#E50914] selection:text-white overflow-x-clip">
+              <CustomCursor />
+              <Navbar
+                currentPage={currentPage}
+                activeServiceSlug={activeServiceSlug}
+                activeCustomSlug={activeCustomSlug}
+                onNavigate={navigateTo}
+              />
 
-            <main className="flex-grow">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`${currentPage}-${activeBlogSlug || activeServiceSlug || activeCustomSlug || 'index'}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  {renderCurrentPage()}
-                </motion.div>
-              </AnimatePresence>
-            </main>
+              <main className="flex-grow">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`${currentPage}-${activeBlogSlug || activeServiceSlug || activeProjectSlug || activeCustomSlug || 'index'}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {renderCurrentPage()}
+                  </motion.div>
+                </AnimatePresence>
+              </main>
 
-            <Footer onNavigate={navigateTo} />
-            <ChatAssistant onNavigate={navigateTo} />
-          </div>
-        )}
-      </SiteDataProvider>
+              <Footer onNavigate={navigateTo} />
+              <ChatAssistant onNavigate={navigateTo} />
+            </div>
+          )}
+        </SiteDataProvider>
+      </RouterProvider>
     </MotionConfig>
   );
 };

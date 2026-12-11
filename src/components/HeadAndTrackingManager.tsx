@@ -1,12 +1,13 @@
 import React, { useEffect } from 'react';
 import { PageRoute } from '../types';
 import { useSiteData } from '../context/SiteDataContext';
-import { getServiceSlug } from '../utils/serviceSlug';
+import { getProjectSlug, getServiceSlug } from '../utils/serviceSlug';
 
 interface HeadAndTrackingManagerProps {
   currentPage: PageRoute;
   activeBlogSlug: string | null;
   activeServiceSlug: string | null;
+  activeProjectSlug: string | null;
   activeCustomSlug: string | null;
 }
 
@@ -84,21 +85,19 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
   currentPage,
   activeBlogSlug,
   activeServiceSlug,
+  activeProjectSlug,
   activeCustomSlug,
 }) => {
-  const { profile, skills, customPages, seo, tracking } = useSiteData();
+  const { profile, skills, projects, blogs, customPages, pagesContent, seo, tracking } =
+    useSiteData();
   const isAdmin = currentPage === 'admin';
 
-  // 1. Sync dynamic SEO tags in <head>
+  // 1. Sync dynamic SEO tags in <head> for EVERY public route and dynamic entity
   useEffect(() => {
     if (isAdmin) {
       document.title = `Admin Console — ${profile.brandName}`;
       upsertMeta('name', 'robots', 'noindex, nofollow');
-      return;
-    }
-
-    // BlogPage handles individual blog article title/description when a slug is open
-    if (currentPage === 'blog' && activeBlogSlug) {
+      upsertLink('canonical', '');
       return;
     }
 
@@ -107,19 +106,35 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
         ? skills.find((s) => getServiceSlug(s) === activeServiceSlug || s.id === activeServiceSlug)
         : undefined;
 
+    const activeProject =
+      currentPage === 'portfolio' && activeProjectSlug
+        ? projects.find(
+            (p) => getProjectSlug(p) === activeProjectSlug || p.id === activeProjectSlug
+          )
+        : undefined;
+
+    const activeBlog =
+      currentPage === 'blog' && activeBlogSlug
+        ? blogs.find((b) => b.slug === activeBlogSlug)
+        : undefined;
+
     const activeCustomPage =
       currentPage === 'custom' && activeCustomSlug
         ? customPages.find((p) => p.slug === activeCustomSlug)
         : undefined;
 
-    const routePrefixes: Record<Exclude<PageRoute, 'admin'>, string> = {
+    const routeTitles: Record<Exclude<PageRoute, 'admin'>, string> = {
       home: seo.metaTitle || `${profile.brandName} — ${profile.headline}`,
       about: `About — ${profile.brandName}`,
       services: activeService
         ? `${activeService.title} — Services — ${profile.brandName}`
         : `Services — ${profile.brandName}`,
-      portfolio: `Portfolio — ${profile.brandName}`,
-      blog: `Blog & Guides — ${profile.brandName}`,
+      portfolio: activeProject
+        ? `${activeProject.title} — Portfolio — ${profile.brandName}`
+        : `Portfolio — ${profile.brandName}`,
+      blog: activeBlog
+        ? `${activeBlog.title} — ${profile.brandName} Blog`
+        : `Blog & Guides — ${profile.brandName}`,
       contact: `Contact — ${profile.brandName}`,
       'privacy-policy': `Privacy Policy — ${profile.brandName}`,
       'terms-of-service': `Terms of Service — ${profile.brandName}`,
@@ -130,51 +145,101 @@ export const HeadAndTrackingManager: React.FC<HeadAndTrackingManagerProps> = ({
     };
 
     const routeDescriptions: Partial<Record<PageRoute, string>> = {
+      about: pagesContent.about.bannerHeading
+        ? `${pagesContent.about.bannerHeading} — ${profile.bio}`.slice(0, 160)
+        : seo.metaDescription,
+      services: pagesContent.services.bannerSubtitle || seo.metaDescription,
+      portfolio: pagesContent.portfolio.bannerSubtitle || seo.metaDescription,
+      blog: pagesContent.blog.bannerSubtitle || seo.metaDescription,
+      contact: pagesContent.contact.bannerSubtitle || seo.metaDescription,
       'privacy-policy': `Privacy Policy for ${profile.brandName}: how we collect, protect, and manage inquiry and client confidentiality data.`,
       'terms-of-service': `Terms of Service for ${profile.brandName}: scope of work, intellectual property, payment terms, and engagement guidelines.`,
       'refund-policy': `Refund Policy for ${profile.brandName}: onboarding deposits, milestone refunds, monthly retainers, and processing timelines.`,
     };
 
-    document.title = currentPage === 'home' ? routePrefixes.home : routePrefixes[currentPage];
+    const resolvedTitle =
+      currentPage === 'home' ? routeTitles.home : routeTitles[currentPage];
+    const resolvedDescription =
+      activeBlog?.metaDescription ||
+      activeBlog?.excerpt ||
+      activeProject?.shortDesc ||
+      activeService?.shortDesc ||
+      activeCustomPage?.metaDescription ||
+      routeDescriptions[currentPage] ||
+      seo.metaDescription;
+
+    document.title = resolvedTitle;
+    upsertMeta('name', 'description', resolvedDescription);
     upsertMeta(
       'name',
-      'description',
-      activeService?.shortDesc ||
-        activeCustomPage?.metaDescription ||
-        routeDescriptions[currentPage] ||
-        seo.metaDescription
+      'keywords',
+      activeBlog?.keywords?.length
+        ? activeBlog.keywords.join(', ')
+        : seo.focusKeywords.join(', ')
     );
-    upsertMeta('name', 'keywords', seo.focusKeywords.join(', '));
 
     const robotsDirective = `${seo.robotsIndex ? 'index' : 'noindex'}, ${
       seo.robotsFollow ? 'follow' : 'nofollow'
     }`;
     upsertMeta('name', 'robots', robotsDirective);
 
-    upsertMeta('property', 'og:title', activeService ? `${activeService.title} — ${profile.brandName}` : seo.ogTitle || seo.metaTitle || profile.brandName);
-    upsertMeta('property', 'og:description', activeService?.shortDesc || seo.ogDescription || seo.metaDescription);
-    upsertMeta('property', 'og:image', seo.ogImage || '');
-    upsertMeta('name', 'twitter:title', activeService ? `${activeService.title} — ${profile.brandName}` : seo.ogTitle || seo.metaTitle || profile.brandName);
-    upsertMeta('name', 'twitter:description', activeService?.shortDesc || seo.ogDescription || seo.metaDescription);
-    if (seo.ogImage) {
-      upsertMeta('name', 'twitter:image', seo.ogImage);
+    const resolvedOgImage =
+      activeBlog?.image || activeProject?.image || seo.ogImage || '';
+
+    upsertMeta('property', 'og:title', resolvedTitle);
+    upsertMeta('property', 'og:description', resolvedDescription);
+    upsertMeta('property', 'og:image', resolvedOgImage);
+    upsertMeta('name', 'twitter:title', resolvedTitle);
+    upsertMeta('name', 'twitter:description', resolvedDescription);
+    if (resolvedOgImage) {
+      upsertMeta('name', 'twitter:image', resolvedOgImage);
     }
 
-    const baseCanonical = seo.canonicalUrl ? seo.canonicalUrl.replace(/\/+$/, '') : '';
-    const fullCanonical = baseCanonical
-      ? currentPage === 'home'
-        ? baseCanonical
+    const fallbackOrigin =
+      typeof window !== 'undefined' ? window.location.origin : '';
+    const baseCanonical = (seo.canonicalUrl || fallbackOrigin).replace(/\/+$/, '');
+    const canonicalPath =
+      currentPage === 'home'
+        ? ''
         : currentPage === 'services' && activeService
-        ? `${baseCanonical}/services/${getServiceSlug(activeService)}`
+        ? `/services/${getServiceSlug(activeService)}`
+        : currentPage === 'portfolio' && activeProject
+        ? `/portfolio/${getProjectSlug(activeProject)}`
+        : currentPage === 'blog' && activeBlog
+        ? `/blog/${activeBlog.slug}`
         : currentPage === 'custom' && activeCustomSlug
-        ? `${baseCanonical}/${activeCustomSlug}`
-        : `${baseCanonical}/${currentPage}`
-      : '';
+        ? `/${activeCustomSlug}`
+        : `/${currentPage}`;
+    const fullCanonical = baseCanonical ? `${baseCanonical}${canonicalPath}` : '';
+
     upsertLink('canonical', fullCanonical);
+    upsertMeta('property', 'og:url', fullCanonical);
 
     upsertMeta('name', 'google-site-verification', tracking.gscVerification);
     upsertMeta('name', 'msvalidate.01', tracking.bingVerification);
-  }, [currentPage, activeBlogSlug, activeServiceSlug, activeCustomSlug, skills, customPages, isAdmin, profile.brandName, profile.headline, seo, tracking.gscVerification, tracking.bingVerification]);
+  }, [
+    currentPage,
+    activeBlogSlug,
+    activeServiceSlug,
+    activeProjectSlug,
+    activeCustomSlug,
+    skills,
+    projects,
+    blogs,
+    customPages,
+    pagesContent.about.bannerHeading,
+    pagesContent.services.bannerSubtitle,
+    pagesContent.portfolio.bannerSubtitle,
+    pagesContent.blog.bannerSubtitle,
+    pagesContent.contact.bannerSubtitle,
+    isAdmin,
+    profile.brandName,
+    profile.headline,
+    profile.bio,
+    seo,
+    tracking.gscVerification,
+    tracking.bingVerification,
+  ]);
 
   // 2. Inject Third-Party Tracking & Analytics Scripts ONLY on Public Website (Never on /admin)
   useEffect(() => {
