@@ -480,8 +480,8 @@ export function createApiApp(): express.Express {
     }
   });
 
-  // --- Dynamic SEO: sitemap.xml & robots.txt ---
-  app.get('/sitemap.xml', async (req, res) => {
+  // --- Dynamic SEO: sitemap.xml (/api/sitemap) & robots.txt ---
+  const handleSitemap = async (req: Request, res: Response) => {
     const [seo, blogs, customPages, skills] = await Promise.all([
       store.getSeo(),
       store.listBlogs(),
@@ -517,8 +517,12 @@ export function createApiApp(): express.Express {
       .join('\n')}\n</urlset>`;
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
     res.send(xml);
-  });
+  };
+
+  app.get('/sitemap.xml', handleSitemap);
+  app.get('/api/sitemap', handleSitemap);
 
   app.get('/robots.txt', async (req, res) => {
     const seo = await store.getSeo();
@@ -527,6 +531,7 @@ export function createApiApp(): express.Express {
       'User-agent: *',
       seo.robotsIndex ? 'Allow: /' : 'Disallow: /',
       'Disallow: /admin',
+      '',
       `Sitemap: ${baseUrl}/sitemap.xml`,
     ];
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
